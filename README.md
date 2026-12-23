@@ -4,9 +4,13 @@ An MCP server that lets Claude Code delegate development, review, and advisory w
 
 ## Install
 
-Requires Node.js 22.13 or newer, Git, and `agy` 1.6.3 on PATH. The helper also checks `%LOCALAPPDATA%\agy\bin\agy.exe` on Windows. Set `AGY_HELPER_AGY_PATH` to select a different executable.
+Requires Node.js 22.13 or newer, Git, and `agy` 1.6.3 or newer. The helper also checks `%LOCALAPPDATA%\agy\bin\agy.exe` on Windows. Set `AGY_HELPER_AGY_PATH` to select a different executable.
+
+Full guide: [docs/installation.md](docs/installation.md).
 
 ```sh
+git clone https://github.com/mehmetduran932/agy-helper-mcp.git
+cd agy-helper-mcp
 npm install
 npm run check
 npm run build
@@ -30,3 +34,10 @@ Advisory and review tasks use read-only session deny rules. Write tasks use `acc
 See [configuration](docs/configuration.md) and [.env.example](.env.example). `AGY_HELPER_ALLOW_COMMANDS` accepts comma-separated agy permission rules for write tasks only. `AGY_HELPER_MAX_SANDBOX=danger-full-access` permits callers to request `--dangerously-skip-permissions`; the default ceiling is `workspace-write`. Optional HTTP uses loopback, requires a bearer token, and defaults to port 39218.
 
 The project originated from codex-helper-mcp.
+
+## Contributing and license
+
+Fork and open a pull request; see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities as described in
+[SECURITY.md](SECURITY.md). Released under the [MIT License](LICENSE).
+
+This is an independent project. It is not affiliated with or endorsed by Google or Anthropic.

@@ -36,8 +36,12 @@ else bad "git not found"; fi
 if [ -f "$ENTRY" ]; then ok "build present ($ENTRY)"; else bad "dist/index.js missing - run: npm run build"; fi
 
 AGY_CMD=()
-if command -v agy >/dev/null 2>&1; then
+if [ -n "${AGY_HELPER_AGY_PATH:-}" ] && [ -x "$AGY_HELPER_AGY_PATH" ]; then
+  AGY_CMD=("$AGY_HELPER_AGY_PATH"); ok "Antigravity CLI from AGY_HELPER_AGY_PATH"
+elif command -v agy >/dev/null 2>&1; then
   AGY_CMD=(agy); ok "Antigravity CLI on PATH"
+elif [ -n "${LOCALAPPDATA:-}" ] && [ -x "$LOCALAPPDATA/agy/bin/agy.exe" ]; then
+  AGY_CMD=("$LOCALAPPDATA/agy/bin/agy.exe"); ok "Antigravity CLI in the default Windows location"
 else bad "Antigravity CLI not found"; fi
 
 if [ ${#AGY_CMD[@]} -gt 0 ]; then

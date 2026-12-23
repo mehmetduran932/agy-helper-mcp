@@ -5,6 +5,12 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mehmetduran932/agy-helper-mcp.git"
+  },
+  "bugs": "https://github.com/mehmetduran932/agy-helper-mcp/issues",
+  "homepage": "https://github.com/mehmetduran932/agy-helper-mcp#readme",
   "bin": {
     "agy-helper-mcp": "dist/index.js"
   },
