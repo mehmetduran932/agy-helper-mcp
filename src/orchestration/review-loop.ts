@@ -3,9 +3,8 @@ import type { Store } from '../database/store.js';
 import { TERMINAL_STATUSES, type TaskRow } from '../database/types.js';
 import type { Logger } from '../logger/index.js';
 import type { CommonTaskParams, TestResult, VerifiedFinding } from '../schemas/common.js';
-import { collectDiff } from '../git/review-diff.js';
+import { collectDiff, redactWorktreePatch } from '../git/review-diff.js';
 import { isDestructiveCommand } from '../security/policy.js';
-import { redactString } from '../security/redact.js';
 import { resolveProjectPath } from '../security/paths.js';
 import { HelperError, toErrorMessage } from '../utils/errors.js';
 import { newId, sha256 } from '../utils/ids.js';
@@ -268,7 +267,7 @@ export class ReviewLoopService {
         const notes: VerifiedFinding[] = [];
         // Reviewers are read-only and cannot run git themselves, so the diff goes into the prompt.
         const diff = worktreeId
-          ? redactString((await this.workspace.diff(worktreeId, 'patch')).slice(0, 100_000))
+          ? redactWorktreePatch(await this.workspace.diff(worktreeId, 'patch'))
           : await collectDiff(projectPath);
         for (const kind of reviewKinds) {
           const r = await this.child(

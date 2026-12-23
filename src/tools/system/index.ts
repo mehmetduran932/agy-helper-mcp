@@ -233,13 +233,20 @@ export function systemTools(): ToolDef[] {
               );
           if (model && !chosen)
             warnings.push(`Model "${model}" is not in the Antigravity catalog (agy_list_models).`);
-          if (effort && chosen && chosen.reasoningEfforts.length > 0 && !chosen.reasoningEfforts.includes(effort)) {
+          if (
+            effort &&
+            chosen &&
+            chosen.reasoningEfforts.length > 0 &&
+            !chosen.reasoningEfforts.includes(effort)
+          ) {
             warnings.push(
               `Reasoning effort "${effort}" is not listed for ${chosen.id} (supported: ${chosen.reasoningEfforts.join(', ')}).`,
             );
           }
         } catch {
-          warnings.push('Could not read the Antigravity model catalog, so the values were not checked against it.');
+          warnings.push(
+            'Could not read the Antigravity model catalog, so the values were not checked against it.',
+          );
         }
         if (model !== undefined) setModelSetting(ctx.store, a.scope, 'model', model);
         if (effort !== undefined) setModelSetting(ctx.store, a.scope, 'reasoningEffort', effort);

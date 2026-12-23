@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { assessAvailability, type OfficialUsage } from '../../src/providers/usage.js';
 
-const quota = (fraction: number): OfficialUsage => ({ available: true, data: [{ name: 'Gemini Models', buckets: [{ id: 'weekly', remaining_fraction: fraction, reset_time: '2026-12-28T13:52:27Z' }] }] });
-const assess = (official: OfficialUsage, workSize: 'small' | 'medium' | 'large' = 'medium', cooldownMs = 0) => assessAvailability({ official, workSize, cooldownMs, lowRemainingPercent: 20 });
+const quota = (fraction: number): OfficialUsage => ({
+  available: true,
+  data: [
+    {
+      name: 'Gemini Models',
+      buckets: [{ id: 'weekly', remaining_fraction: fraction, reset_time: '2026-12-28T13:52:27Z' }],
+    },
+  ],
+});
+const assess = (official: OfficialUsage, workSize: 'small' | 'medium' | 'large' = 'medium', cooldownMs = 0) =>
+  assessAvailability({ official, workSize, cooldownMs, lowRemainingPercent: 20 });
 
 describe('agy availability', () => {
   it('uses official remaining fractions', () => {
@@ -16,7 +25,13 @@ describe('agy availability', () => {
     expect(assess(quota(0)).level).toBe('blocked');
   });
   it('uses the tightest bucket and scheduler cooldown', () => {
-    const o: OfficialUsage = { available: true, data: [{ name: 'A', buckets: [{ id: 'weekly', remaining_fraction: 0.8 }] }, { name: 'B', buckets: [{ id: 'daily', remaining_fraction: 0.1 }] }] };
+    const o: OfficialUsage = {
+      available: true,
+      data: [
+        { name: 'A', buckets: [{ id: 'weekly', remaining_fraction: 0.8 }] },
+        { name: 'B', buckets: [{ id: 'daily', remaining_fraction: 0.1 }] },
+      ],
+    };
     expect(assess(o).level).toBe('low');
     expect(assess(o, 'small', 1000).level).toBe('blocked');
   });

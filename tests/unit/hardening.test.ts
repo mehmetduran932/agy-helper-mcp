@@ -146,7 +146,8 @@ describe('documentation stays in sync with the code', () => {
     const skill = read('skills/agy-collaboration/SKILL.md');
     expect(skill).toMatch(/^---\nname: agy-collaboration\ndescription: .+\n---\n/);
     for (const f of ['install.sh', 'uninstall.sh', 'doctor.sh']) {
-      if (process.platform !== 'win32') expect(statSync(join('scripts', f)).mode & 0o111, `${f} must be executable`).not.toBe(0);
+      if (process.platform !== 'win32')
+        expect(statSync(join('scripts', f)).mode & 0o111, `${f} must be executable`).not.toBe(0);
     }
     const pkg = JSON.parse(read('package.json')) as { files: string[]; bin: Record<string, string> };
     for (const d of ['dist', 'skills', 'scripts', 'docs', 'examples']) expect(pkg.files).toContain(d);

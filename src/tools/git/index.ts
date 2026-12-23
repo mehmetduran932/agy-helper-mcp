@@ -1,4 +1,4 @@
-import { redactString } from '../../security/redact.js';
+import { redactWorktreePatch } from '../../git/review-diff.js';
 import { z } from 'zod';
 import type { WorktreeRow } from '../../database/types.js';
 import { status } from '../../git/index.js';
@@ -137,7 +137,12 @@ export function gitTools(): ToolDef[] {
         return ctx.tasks.submit({
           kind: a.kind ?? 'review',
           userPrompt: `${a.prompt ?? 'Review all changes in this worktree.'} Review the supplied diff.`,
-          sections: [{ title: 'Git diff supplied by helper', body: redactString((await ctx.workspace.diff(w.id, 'patch')).slice(0, 100000)) }],
+          sections: [
+            {
+              title: 'Git diff supplied by helper',
+              body: redactWorktreePatch(await ctx.workspace.diff(w.id, 'patch')),
+            },
+          ],
           params: {
             projectPath: project.path,
             worktreeId: w.id,

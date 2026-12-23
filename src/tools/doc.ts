@@ -23,18 +23,11 @@ const GROUPS: Array<{ title: string; match: (n: string) => boolean }> = [
     title: 'Tasks and orchestration',
     match: (n) =>
       n.startsWith('agy_task_') ||
-      [
-        'agy_delegate',
-        'agy_parallel',
-        'agy_batch',
-        'agy_review_loop',
-        'agy_recommend_mode',
-      ].includes(n),
+      ['agy_delegate', 'agy_parallel', 'agy_batch', 'agy_review_loop', 'agy_recommend_mode'].includes(n),
   },
   {
     title: 'Git worktrees',
-    match: (n) =>
-      n.startsWith('agy_worktree_') || ['agy_changed_files', 'agy_conflict_check'].includes(n),
+    match: (n) => n.startsWith('agy_worktree_') || ['agy_changed_files', 'agy_conflict_check'].includes(n),
   },
   {
     title: 'Review and audit',

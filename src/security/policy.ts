@@ -57,7 +57,8 @@ export function resolvePolicy(
   if (!['never', 'on-request', 'untrusted', 'on-failure'].includes(approval)) {
     throw new HelperError('INVALID_INPUT', `Unknown approvalPolicy "${req.requestedApproval}"`);
   }
-  if (wanted === 'danger-full-access') warnings.push('danger-full-access: Antigravity runs without a sandbox.');
+  if (wanted === 'danger-full-access')
+    warnings.push('danger-full-access: Antigravity runs without a sandbox.');
   return {
     sandbox: wanted,
     approval,

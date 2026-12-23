@@ -98,7 +98,10 @@ describe('MCP initialization and discovery', () => {
     const mentioned = text.match(/agy_[a-z_]+/g) ?? [];
     for (const m of mentioned) {
       // "agy_task_list / _logs" style shorthand: accept prefixes of real tools
-      expect(names.some((n) => n === m || n.startsWith(m)), m).toBe(true);
+      expect(
+        names.some((n) => n === m || n.startsWith(m)),
+        m,
+      ).toBe(true);
     }
     for (const group of ['agy_worktree_', 'agy_task_', 'agy_session_', 'agy_model_settings_']) {
       expect(text, group).toContain(group);
@@ -376,5 +379,4 @@ describe('provider failures', () => {
     env.mock.script = () => ({ finalResponse: 'fine' });
     expect((await env.call('agy_ask', { projectPath: env.repo, prompt: 'again' })).success).toBe(true);
   });
-
 });

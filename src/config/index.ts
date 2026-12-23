@@ -115,7 +115,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
   const cfg: Config = {
     dataDir: resolve(e.AGY_HELPER_DATA_DIR || join(homedir(), '.agy-helper-mcp')),
     agyPath: e.AGY_HELPER_AGY_PATH || undefined,
-    allowCommands: (e.AGY_HELPER_ALLOW_COMMANDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    allowCommands: (e.AGY_HELPER_ALLOW_COMMANDS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
     allowedRoots: (e.AGY_HELPER_ALLOWED_ROOTS ?? '')
       .split(delimiter)
       .flatMap((s) => s.split(','))

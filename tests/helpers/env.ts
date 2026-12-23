@@ -49,7 +49,14 @@ export async function makeEnv(overrides: Partial<Config> = {}, mock = new MockPr
   const repo = makeRepo();
   const config = loadConfig(
     {},
-    { dataDir, logLevel: 'silent', retryBaseDelayMs: 20, syncWaitMs: 45_000, agyPath: join(dataDir, 'no-real-agy'), ...overrides },
+    {
+      dataDir,
+      logLevel: 'silent',
+      retryBaseDelayMs: 20,
+      syncWaitMs: 45_000,
+      agyPath: join(dataDir, 'no-real-agy'),
+      ...overrides,
+    },
   );
   const app = createApp(config, {
     logger: silentLogger,

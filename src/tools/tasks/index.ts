@@ -436,9 +436,12 @@ export function taskTools(): ToolDef[] {
       readOnly: true,
       handler: (a) => {
         const r = recommendMode(a);
-        return emptyResponse(`${r.useAntigravity ? 'Use Antigravity' : 'Skip Antigravity'}: ${r.mode}. ${r.rationale}`, {
-          data: r,
-        });
+        return emptyResponse(
+          `${r.useAntigravity ? 'Use Antigravity' : 'Skip Antigravity'}: ${r.mode}. ${r.rationale}`,
+          {
+            data: r,
+          },
+        );
       },
     }),
   ];

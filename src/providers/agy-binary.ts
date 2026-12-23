@@ -2,7 +2,11 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSafe } from '../utils/exec.js';
 
-export interface AgyBinary { command: string; prefixArgs: string[]; source: 'config' | 'path' | 'local' }
+export interface AgyBinary {
+  command: string;
+  prefixArgs: string[];
+  source: 'config' | 'path' | 'local';
+}
 
 export function resolveAgyBinary(configPath?: string): AgyBinary {
   if (configPath) return { command: configPath, prefixArgs: [], source: 'config' };

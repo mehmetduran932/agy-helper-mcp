@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config/index.js';
+import { redactWorktreePatch } from '../../src/git/review-diff.js';
 import { resolveInside, resolveProjectPath } from '../../src/security/paths.js';
 import { isDestructiveCommand, resolvePolicy } from '../../src/security/policy.js';
 import { isSensitiveFile, redactDeep, redactString } from '../../src/security/redact.js';
@@ -16,6 +17,13 @@ describe('redaction', () => {
     );
     expect(s).not.toMatch(/sk-abcdef|abcdefghijklmnop|hunter2|ghp_abc/);
     expect(s).toContain('[REDACTED');
+  });
+  it('limits and redacts worktree patches before sharing them', () => {
+    const patch = `password=hunter2hunter\n${'x'.repeat(100_000)}TAIL`;
+    const result = redactWorktreePatch(patch);
+    expect(result).not.toContain('hunter2hunter');
+    expect(result).not.toContain('TAIL');
+    expect(result).toContain('[REDACTED');
   });
   it('masks sensitive object keys deeply', () => {
     expect(redactDeep({ a: { apiKey: 'xyz123456', note: 'ok' } })).toEqual({

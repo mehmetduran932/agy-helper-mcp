@@ -6,6 +6,10 @@ import { git, isGitRepo, status } from './index.js';
 const MAX_DIFF = 100_000;
 const MAX_UNTRACKED_FILE = 10_000;
 
+export function redactWorktreePatch(patch: string): string {
+  return redactString(patch.slice(0, MAX_DIFF));
+}
+
 /**
  * Read-only agy runs cannot execute commands, so the helper collects the diff for them:
  * committed changes since `base` (if given), uncommitted changes and untracked files.
@@ -22,7 +26,9 @@ export async function collectDiff(cwd: string, base?: string): Promise<string> {
       const path = join(cwd, entry.path);
       // Symlinks are skipped: an untracked link could point outside the project.
       if (!lstatSync(path).isFile()) continue;
-      untracked.push(`--- untracked ${entry.path}\n${readFileSync(path, 'utf8').slice(0, MAX_UNTRACKED_FILE)}`);
+      untracked.push(
+        `--- untracked ${entry.path}\n${readFileSync(path, 'utf8').slice(0, MAX_UNTRACKED_FILE)}`,
+      );
     } catch {
       /* unreadable file */
     }
