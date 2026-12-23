@@ -44,20 +44,20 @@ export function resolvePolicy(
   if (rank(wanted) > rank(config.maxSandbox)) {
     throw new HelperError(
       'POLICY_VIOLATION',
-      `sandboxMode "${wanted}" exceeds the server limit "${config.maxSandbox}" (CODEX_HELPER_MAX_SANDBOX).`,
+      `sandboxMode "${wanted}" exceeds the server limit "${config.maxSandbox}" (AGY_HELPER_MAX_SANDBOX).`,
     );
   }
   if (req.requestedNetwork && !config.allowNetwork) {
     throw new HelperError(
       'POLICY_VIOLATION',
-      'Network access is disabled on this server (CODEX_HELPER_ALLOW_NETWORK=false).',
+      'Network access is disabled on this server (AGY_HELPER_ALLOW_NETWORK=false).',
     );
   }
   const approval = (req.requestedApproval ?? 'never') as ResolvedPolicy['approval'];
   if (!['never', 'on-request', 'untrusted', 'on-failure'].includes(approval)) {
     throw new HelperError('INVALID_INPUT', `Unknown approvalPolicy "${req.requestedApproval}"`);
   }
-  if (wanted === 'danger-full-access') warnings.push('danger-full-access: Codex runs without a sandbox.');
+  if (wanted === 'danger-full-access') warnings.push('danger-full-access: Antigravity runs without a sandbox.');
   return {
     sandbox: wanted,
     approval,
@@ -73,7 +73,7 @@ const DESTRUCTIVE = [
   /\bchmod\s+-R\s+777\s+\//i,
 ];
 
-/** Heuristic guard used for commands we are asked to run (e.g. codex_run_tests custom command). */
+/** Heuristic guard used for commands we are asked to run (e.g. agy_run_tests custom command). */
 export function isDestructiveCommand(cmd: string): boolean {
   return DESTRUCTIVE.some((re) => re.test(cmd));
 }

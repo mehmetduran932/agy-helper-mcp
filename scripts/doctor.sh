@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Diagnoses the installation. Exits non-zero if a required check fails.
-#   ./scripts/doctor.sh [--name codex-agent]
+#   ./scripts/doctor.sh [--name agy-agent]
 set -uo pipefail
 
-NAME="codex-agent"
+NAME="agy-agent"
 while [ $# -gt 0 ]; do
   case "$1" in
     --name) NAME="${2:?--name needs a value}"; shift 2 ;;
@@ -19,7 +19,7 @@ ok()   { printf '  [ok]   %s\n' "$1"; }
 warn() { printf '  [warn] %s\n' "$1"; }
 bad()  { printf '  [FAIL] %s\n' "$1"; FAIL=1; }
 
-echo "codex-helper-mcp doctor"
+echo "agy-helper-mcp doctor"
 
 if command -v node >/dev/null 2>&1; then
   if node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)'; then
@@ -35,20 +35,14 @@ else bad "git not found"; fi
 
 if [ -f "$ENTRY" ]; then ok "build present ($ENTRY)"; else bad "dist/index.js missing - run: npm run build"; fi
 
-CODEX_CMD=()
-if [ -f "$ROOT/node_modules/@openai/codex/bin/codex.js" ]; then
-  CODEX_CMD=(node "$ROOT/node_modules/@openai/codex/bin/codex.js"); ok "bundled Codex CLI found"
-elif command -v codex >/dev/null 2>&1; then
-  CODEX_CMD=(codex); ok "Codex CLI on PATH"
-else bad "Codex CLI not found (npm install, or install @openai/codex)"; fi
+AGY_CMD=()
+if command -v agy >/dev/null 2>&1; then
+  AGY_CMD=(agy); ok "Antigravity CLI on PATH"
+else bad "Antigravity CLI not found"; fi
 
-if [ ${#CODEX_CMD[@]} -gt 0 ]; then
-  ok "$("${CODEX_CMD[@]}" --version 2>&1 | head -1)"
-  LOGIN="$("${CODEX_CMD[@]}" login status 2>&1 | head -1)"
-  case "$LOGIN" in
-    *"Not logged in"*|"") warn "Codex is not logged in - run: codex login (ChatGPT account)" ;;
-    *) ok "Codex login: $(printf '%s' "$LOGIN" | sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g')" ;;
-  esac
+if [ ${#AGY_CMD[@]} -gt 0 ]; then
+  ok "$("${AGY_CMD[@]}" --version 2>&1 | head -1)"
+  if "${AGY_CMD[@]}" models >/dev/null 2>&1; then ok "model catalog available"; else warn "model catalog unavailable; run agy once and sign in"; fi
 fi
 
 if command -v claude >/dev/null 2>&1; then
@@ -59,7 +53,7 @@ else warn "Claude Code CLI not found (only needed for registration)"; fi
 
 if [ -f "$ENTRY" ] && command -v node >/dev/null 2>&1; then
   TMP="$(mktemp -d)"
-  RESULT="$(CODEX_HELPER_DATA_DIR="$TMP" LOG_LEVEL=silent node --no-warnings -e '
+  RESULT="$(AGY_HELPER_DATA_DIR="$TMP" LOG_LEVEL=silent node --no-warnings -e '
     const { spawn } = require("node:child_process");
     const p = spawn(process.execPath, [process.argv[1]], { stdio: ["pipe", "pipe", "ignore"] });
     let buf = "", n = 0, tools = -1;

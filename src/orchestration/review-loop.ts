@@ -3,7 +3,9 @@ import type { Store } from '../database/store.js';
 import { TERMINAL_STATUSES, type TaskRow } from '../database/types.js';
 import type { Logger } from '../logger/index.js';
 import type { CommonTaskParams, TestResult, VerifiedFinding } from '../schemas/common.js';
+import { collectDiff } from '../git/review-diff.js';
 import { isDestructiveCommand } from '../security/policy.js';
+import { redactString } from '../security/redact.js';
 import { resolveProjectPath } from '../security/paths.js';
 import { HelperError, toErrorMessage } from '../utils/errors.js';
 import { newId, sha256 } from '../utils/ids.js';
@@ -75,7 +77,7 @@ export class ReviewLoopService {
     if (max > this.config.maxReviewIterations) {
       throw new HelperError(
         'POLICY_VIOLATION',
-        `maxIterations ${max} exceeds the server limit ${this.config.maxReviewIterations} (CODEX_HELPER_MAX_REVIEW_ITERATIONS).`,
+        `maxIterations ${max} exceeds the server limit ${this.config.maxReviewIterations} (AGY_HELPER_MAX_REVIEW_ITERATIONS).`,
       );
     }
     for (const c of input.testCommands ?? [])
@@ -264,6 +266,10 @@ export class ReviewLoopService {
 
         const blocking: VerifiedFinding[] = [];
         const notes: VerifiedFinding[] = [];
+        // Reviewers are read-only and cannot run git themselves, so the diff goes into the prompt.
+        const diff = worktreeId
+          ? redactString((await this.workspace.diff(worktreeId, 'patch')).slice(0, 100_000))
+          : await collectDiff(projectPath);
         for (const kind of reviewKinds) {
           const r = await this.child(
             id,
@@ -273,8 +279,9 @@ export class ReviewLoopService {
             [
               {
                 title: 'What to review',
-                body: 'Review the changes made in the workspace for this task (git diff against HEAD, plus untracked files). Check them against the acceptance criteria.',
+                body: 'Review the changes in the Git diff below (made in the workspace for this task). Check them against the acceptance criteria.',
               },
+              { title: 'Git diff supplied by helper', body: diff },
             ],
           );
           rep.reviewTaskIds.push(r.id);

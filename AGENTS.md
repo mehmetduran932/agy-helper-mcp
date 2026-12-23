@@ -1,33 +1,23 @@
-# AGENTS.md - codex-helper-mcp
+# AGENTS.md - agy-helper-mcp
 
-Guidance for AI coding agents (Codex, Claude Code and others) working **on this repository**.
-
-## What this project is
-An MCP server (TypeScript, Node >= 22.13) that lets Claude Code use OpenAI Codex as an independent agent via the
-official Codex SDK/CLI and the user's ChatGPT login. No API key, no private endpoints, no token handling.
+This TypeScript MCP server lets Claude Code use Google's Antigravity CLI (`agy`) as an independent agent. Node.js 22.13 or newer is required.
 
 ## Commands
-- `npm install` - install
-- `npm run check` - typecheck + lint + all tests (mock provider; must pass before finishing)
-- `npm run build` - compile to `dist/`
-- `npm run test:real` - opt-in tests against a real, logged-in Codex (never part of `check`)
-- `npm run format` - Prettier
+
+- `npm install` installs dependencies.
+- `npm run check` runs typecheck, lint, and mock tests; it should pass before finishing.
+- `npm run build` compiles to `dist/`.
+- `npm run docs` generates tool documentation.
+- `npm run test:real` is opt-in and must not run during normal checks.
 
 ## Layout
-- `src/config` env -> `Config`. `src/security` redaction, path checks, policy (clients can only tighten policy).
-- `src/providers` `AgentProvider` implementations: `codex-sdk` (default), `codex-cli`, `codex-app-server` (experimental).
-- `src/scheduler` queue, priority, dependencies, per-directory write lock, retry/backoff, rate-limit cooldown.
-- `src/orchestration` task service, review loop, finding verification, prompt catalog (`kinds.ts`).
-- `src/workspace` + `src/git` worktrees, merge, conflict check. `src/database` SQLite (`node:sqlite`).
-- `src/tools` MCP tool definitions. `src/server` MCP wiring, stdio entry, optional HTTP.
-- `tests/helpers/mock-provider.ts` is the scripted provider used by tests.
+
+`src/providers/agy-cli` is the sole provider. `src/config` loads environment settings. `src/security` handles policy, paths, and redaction. `src/scheduler` coordinates tasks. `src/orchestration` builds prompts and verifies results. `src/workspace` and `src/git` handle worktrees and diffs. `src/database` stores task state. `src/tools` defines MCP tools; `src/server` wires transports.
 
 ## Rules
-- Strict TypeScript; no `any`, no `console.*` (use the logger; stdout is the MCP channel).
-- Never write to stdout except MCP frames. Logs go to stderr/file.
-- Never invent SDK/protocol methods: verify against `node_modules` types or `codex app-server generate-json-schema`.
-- Never run user git state-destroying commands (`stash`, `reset --hard`, `checkout --`, `clean`) on a user's repo.
-- Child processes use `execFileSafe` (no shell). Paths from clients go through `resolveProjectPath`/`resolveInside`.
-- Anything stored or returned to clients is redacted first.
-- Do not report tests as passed unless they ran. Real-Codex tests only run with `CODEX_HELPER_REAL_TESTS=1`.
-- Add a test for every behaviour change; keep `npm run check` green.
+
+- Strict TypeScript; no `any` or `console.*`. Stdout carries only MCP frames.
+- Spawn child processes without a shell. Resolve and check client paths before use.
+- Redact stored and returned content.
+- Never run user Git state-destroying commands or silently overwrite uncommitted work.
+- Add a test for each behavior change. Report only tests that actually ran.

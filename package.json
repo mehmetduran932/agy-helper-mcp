@@ -1,11 +1,12 @@
 {
-  "name": "codex-helper-mcp",
+  "name": "agy-helper-mcp",
   "version": "0.1.0",
-  "description": "MCP server that lets Claude Code orchestrate OpenAI Codex as an independent developer, reviewer and advisor agent.",
+  "description": "MCP server that lets Claude Code orchestrate Google's Antigravity CLI as an independent developer, reviewer and advisor agent.",
+  "private": true,
   "type": "module",
   "license": "MIT",
   "bin": {
-    "codex-helper-mcp": "dist/index.js"
+    "agy-helper-mcp": "dist/index.js"
   },
   "main": "dist/index.js",
   "files": [
@@ -36,7 +37,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@openai/codex-sdk": "^0.179.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

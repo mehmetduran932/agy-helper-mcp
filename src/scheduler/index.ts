@@ -70,7 +70,7 @@ export class Scheduler {
         completed_at: nowIso(),
         error_code: 'INTERRUPTED',
         error_summary:
-          'MCP server restarted while this task was running. Its Codex process cannot be inspected any more; check the workspace and retry if needed.',
+          'MCP server restarted while this task was running. Its Antigravity process cannot be inspected any more; check the workspace and retry if needed.',
       });
       this.store.addEvent(t.id, 'recovered', { from: 'running', to: 'interrupted' });
       this.store.releaseFiles(t.id);

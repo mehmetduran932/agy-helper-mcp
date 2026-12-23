@@ -48,7 +48,7 @@ describe('paths', () => {
     const root = tmp();
     const outside = tmp();
     mkdirSync(join(root, 'src'));
-    symlinkSync(outside, join(root, 'link'));
+    symlinkSync(outside, join(root, 'link'), 'junction'); // junction: no admin rights needed on Windows
     expect(resolveInside(root, 'src/a.ts')).toBe('src/a.ts');
     expect(() => resolveInside(root, '../etc/passwd')).toThrow(/escapes/);
     expect(() => resolveInside(root, 'src/../../x')).toThrow(/escapes/);
@@ -114,12 +114,12 @@ describe('config', () => {
     expect(c.maxConcurrency).toBe(2);
     expect(c.maxReviewIterations).toBe(3);
     expect(c.allowNetwork).toBe(false);
-    expect(c.provider).toBe('codex-sdk');
+    expect(c.provider).toBe('agy-cli');
     expect(c.http).toBeUndefined();
   });
   it('rejects HTTP without a token and invalid values', () => {
-    expect(() => loadConfig({ CODEX_HELPER_HTTP_PORT: '8080' })).toThrow(/TOKEN/);
-    expect(() => loadConfig({ CODEX_HELPER_MAX_SANDBOX: 'yolo' })).toThrow(/Invalid configuration/);
-    expect(() => loadConfig({ CODEX_HELPER_MAX_CONCURRENCY: '0' })).toThrow(/Invalid configuration/);
+    expect(() => loadConfig({ AGY_HELPER_HTTP_PORT: '8080' })).toThrow(/TOKEN/);
+    expect(() => loadConfig({ AGY_HELPER_MAX_SANDBOX: 'yolo' })).toThrow(/Invalid configuration/);
+    expect(() => loadConfig({ AGY_HELPER_MAX_CONCURRENCY: '0' })).toThrow(/Invalid configuration/);
   });
 });

@@ -8,22 +8,22 @@ describe('default model settings', () => {
     expect(cfg.defaultReasoningEffort).toBeUndefined();
   });
 
-  it('reads CODEX_HELPER_MODEL and CODEX_HELPER_REASONING_EFFORT, treating blanks as unset', () => {
-    const cfg = loadConfig({ CODEX_HELPER_MODEL: ' gpt-5 ', CODEX_HELPER_REASONING_EFFORT: 'high' });
+  it('reads AGY_HELPER_MODEL and AGY_HELPER_REASONING_EFFORT, treating blanks as unset', () => {
+    const cfg = loadConfig({ AGY_HELPER_MODEL: ' gpt-5 ', AGY_HELPER_REASONING_EFFORT: 'high' });
     expect(cfg.defaultModel).toBe('gpt-5');
     expect(cfg.defaultReasoningEffort).toBe('high');
-    expect(loadConfig({ CODEX_HELPER_MODEL: '  ' }).defaultModel).toBeUndefined();
+    expect(loadConfig({ AGY_HELPER_MODEL: '  ' }).defaultModel).toBeUndefined();
   });
 });
 
 describe('per-category model defaults', () => {
   const cfg = loadConfig({
-    CODEX_HELPER_MODEL: 'general',
-    CODEX_HELPER_REASONING_EFFORT: 'medium',
-    CODEX_HELPER_ADVISORY_MODEL: 'advisor',
-    CODEX_HELPER_REVIEW_MODEL: 'reviewer',
-    CODEX_HELPER_DEV_MODEL: 'coder',
-    CODEX_HELPER_DEV_REASONING_EFFORT: 'high',
+    AGY_HELPER_MODEL: 'general',
+    AGY_HELPER_REASONING_EFFORT: 'medium',
+    AGY_HELPER_ADVISORY_MODEL: 'advisor',
+    AGY_HELPER_REVIEW_MODEL: 'reviewer',
+    AGY_HELPER_DEV_MODEL: 'coder',
+    AGY_HELPER_DEV_REASONING_EFFORT: 'high',
   });
 
   it('uses the category setting, falling back to the general default per field', () => {

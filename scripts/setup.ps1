@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-  Installs codex-helper-mcp and registers it with Claude Code (Windows / PowerShell 7+ or Windows PowerShell 5.1).
+  Installs agy-helper-mcp and registers it with Claude Code (Windows / PowerShell 7+ or Windows PowerShell 5.1).
 .EXAMPLE
   ./scripts/setup.ps1
-  ./scripts/setup.ps1 -Scope user -Name codex-agent -Force
+  ./scripts/setup.ps1 -Scope user -Name agy-agent -Force
   ./scripts/setup.ps1 -Doctor
   ./scripts/setup.ps1 -Uninstall
 #>
 [CmdletBinding()]
 param(
   [ValidateSet('user', 'local', 'project')] [string] $Scope = 'user',
-  [ValidatePattern('^[A-Za-z0-9_-]+$')] [string] $Name = 'codex-agent',
+  [ValidatePattern('^[A-Za-z0-9_-]+$')] [string] $Name = 'agy-agent',
   [string[]] $Env = @(),
   [switch] $SkipBuild,
   [switch] $Force,
@@ -50,7 +50,7 @@ if ($Uninstall) {
     if ((Invoke-Probe 'claude' @('mcp', 'get', $Name)).ExitCode -eq 0) { Invoke-Checked 'claude' @('mcp', 'remove', $Name, '--scope', $Scope) }
     else { Write-Host "No MCP server named '$Name' is registered." }
   }
-  Write-Host 'Local data (~/.codex-helper-mcp) was kept. Delete it manually if you no longer need task history.'
+  Write-Host 'Local data (~/.agy-helper-mcp) was kept. Delete it manually if you no longer need task history.'
   return
 }
 
@@ -69,15 +69,9 @@ if (-not $SkipBuild -and -not $Doctor) {
 }
 if (-not (Test-Path $Entry)) { throw "Build output not found at $Entry. Run without -SkipBuild." }
 
-$codexJs = Join-Path $Root 'node_modules/@openai/codex/bin/codex.js'
-if (Test-Path $codexJs) {
-  Write-Host "Codex CLI: $(& node $codexJs --version)"
-  $login = (Invoke-Probe 'node' @($codexJs, 'login', 'status')).Output | Select-Object -First 1
-  if ("$login" -match 'Not logged in' -or -not "$login") { Write-Warning 'Codex is not logged in. Run: codex login (ChatGPT account)' }
-  else { Write-Host "Codex login: $login" }
-} elseif (Get-Command codex -ErrorAction SilentlyContinue) {
-  Write-Host "Codex CLI: $(& codex --version)"
-} else { Write-Warning 'Codex CLI not found.' }
+if (Get-Command agy -ErrorAction SilentlyContinue) {
+  Write-Host "Antigravity CLI: $(& agy --version)"
+} else { Write-Warning 'Antigravity CLI not found.' }
 
 if ($Doctor) { Write-Host "Build present: $Entry"; return }
 
@@ -95,4 +89,4 @@ $args = @('mcp', 'add', '--scope', $Scope)
 foreach ($e in $Env) { $args += @('--env', $e) }
 $args += @('--transport', 'stdio', $Name, '--', 'node', $Entry)
 Invoke-Checked 'claude' $args
-Write-Host "Registered '$Name'. Next: codex login, then run /mcp in Claude Code."
+Write-Host "Registered '$Name'. Next: run agy once and sign in, then run /mcp in Claude Code."

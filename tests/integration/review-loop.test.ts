@@ -31,7 +31,7 @@ const tests = (ok: boolean) => ({
   commands: [{ command: 'npm test', exitCode: ok ? 0 : 1, status: 'completed' }],
 });
 
-describe('codex_review_loop', () => {
+describe('agy_review_loop', () => {
   it('implements, tests, reviews, fixes and accepts once clean', async () => {
     env = await makeEnv({ maxConcurrency: 1 });
     const kinds: string[] = [];
@@ -44,7 +44,7 @@ describe('codex_review_loop', () => {
       if (k === 'run_tests') return tests(true);
       if (k === 'review') return { finalResponse: review(++reviews === 1 ? [finding] : []) };
     };
-    const r = await env.call('codex_review_loop', {
+    const r = await env.call('agy_review_loop', {
       projectPath: env.repo,
       prompt: 'add feature',
       testCommands: ['npm test'],
@@ -75,7 +75,7 @@ describe('codex_review_loop', () => {
       kinds.push(k);
       if (k === 'review') return { finalResponse: review([finding]) };
     };
-    const r = await env.call('codex_review_loop', {
+    const r = await env.call('agy_review_loop', {
       projectPath: env.repo,
       prompt: 'x',
       maxIterations: 2,
@@ -91,7 +91,7 @@ describe('codex_review_loop', () => {
 
   it('never exceeds the server iteration limit', async () => {
     env = await makeEnv({ maxReviewIterations: 3 });
-    const r = await env.call('codex_review_loop', { projectPath: env.repo, prompt: 'x', maxIterations: 5 });
+    const r = await env.call('agy_review_loop', { projectPath: env.repo, prompt: 'x', maxIterations: 5 });
     expect(r.errors[0]?.code).toBe('POLICY_VIOLATION');
     expect(env.mock.calls).toHaveLength(0);
   });
@@ -104,7 +104,7 @@ describe('codex_review_loop', () => {
           finalResponse: review([{ ...finding, evidence: 'something that is not in the file at all' }]),
         };
     };
-    const r = await env.call('codex_review_loop', { projectPath: env.repo, prompt: 'x', async: false });
+    const r = await env.call('agy_review_loop', { projectPath: env.repo, prompt: 'x', async: false });
     expect(r.success).toBe(true);
     expect(env.mock.calls.map(kindOf)).toEqual(['implement', 'review']);
   });
@@ -112,24 +112,24 @@ describe('codex_review_loop', () => {
   it('fails the workflow when the implementation task fails and can be cancelled', async () => {
     env = await makeEnv({ maxConcurrency: 1 });
     env.mock.script = () => {
-      throw new Error('codex crashed');
+      throw new Error('agy crashed');
     };
-    const r = await env.call('codex_review_loop', { projectPath: env.repo, prompt: 'x', async: false });
+    const r = await env.call('agy_review_loop', { projectPath: env.repo, prompt: 'x', async: false });
     expect(r.status).toBe('failed');
     expect(r.errors[0]?.code).toBe('CHILD_FAILED');
 
     env.mock.script = async () => {
       await sleep(10_000);
     };
-    const started = await env.call('codex_review_loop', { projectPath: env.repo, prompt: 'slow' });
+    const started = await env.call('agy_review_loop', { projectPath: env.repo, prompt: 'slow' });
     expect(started.status).toBe('running');
     await sleep(200);
-    await env.call('codex_task_cancel', { taskId: started.taskId });
+    await env.call('agy_task_cancel', { taskId: started.taskId });
     const end = Date.now() + 8000;
     let status = 'running';
     while (status === 'running' && Date.now() < end) {
       await sleep(100);
-      status = (await env.call('codex_task_status', { taskId: started.taskId })).status;
+      status = (await env.call('agy_task_status', { taskId: started.taskId })).status;
     }
     expect(status).toBe('cancelled');
   });
@@ -140,7 +140,7 @@ describe('codex_review_loop', () => {
       if (kindOf(req) === 'implement') writeFileSync(join(req.cwd, 'src/iso.ts'), 'x\n');
       if (kindOf(req) === 'review') return { finalResponse: review([]) };
     };
-    const r = await env.call('codex_review_loop', {
+    const r = await env.call('agy_review_loop', {
       projectPath: env.repo,
       prompt: 'x',
       worktreeMode: 'isolated',

@@ -1,12 +1,12 @@
 {
   "mcpServers": {
-    "codex-agent": {
+    "agy-agent": {
       "type": "stdio",
       "command": "node",
-      "args": ["/absolute/path/to/codex-helper-mcp/dist/index.js"],
+      "args": ["/absolute/path/to/agy-helper-mcp/dist/index.js"],
       "env": {
-        "CODEX_HELPER_MAX_CONCURRENCY": "2",
-        "CODEX_HELPER_MAX_SANDBOX": "workspace-write"
+        "AGY_HELPER_MAX_CONCURRENCY": "2",
+        "AGY_HELPER_MAX_SANDBOX": "workspace-write"
       }
     }
   }

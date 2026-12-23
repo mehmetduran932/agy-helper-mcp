@@ -3,4 +3,4 @@ dist/
 coverage/
 *.log
 .env
-.codex-helper/
+.agy-helper/

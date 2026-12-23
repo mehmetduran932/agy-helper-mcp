@@ -64,7 +64,7 @@ describe('streamable HTTP transport', () => {
     );
     const tools = await client.listTools();
     expect(tools.tools.length).toBeGreaterThan(60);
-    const r = await client.callTool({ name: 'codex_version', arguments: {} });
+    const r = await client.callTool({ name: 'agy_version', arguments: {} });
     expect((r.structuredContent as { success: boolean }).success).toBe(true);
     await client.close();
   });
@@ -129,20 +129,18 @@ describe('helpers', () => {
 });
 
 describe('configuration guards', () => {
-  it('requires a strong token, a port for http transport, and an enabled app-server', () => {
-    expect(() => loadConfig({ CODEX_HELPER_HTTP_PORT: '3000', CODEX_HELPER_HTTP_TOKEN: 'short' })).toThrow(
+  it('requires a strong token and defaults HTTP to port 39218', () => {
+    expect(() => loadConfig({ AGY_HELPER_HTTP_PORT: '3000', AGY_HELPER_HTTP_TOKEN: 'short' })).toThrow(
       /16 characters/,
     );
-    expect(() => loadConfig({ CODEX_HELPER_HTTP_PORT: '3000' })).toThrow(/TOKEN/);
-    expect(() => loadConfig({ CODEX_HELPER_TRANSPORT: 'http' })).toThrow(/requires/);
-    expect(() => loadConfig({ CODEX_HELPER_PROVIDER: 'codex-app-server' })).toThrow(/ENABLE_APP_SERVER/);
+    expect(() => loadConfig({ AGY_HELPER_HTTP_PORT: '3000' })).toThrow(/TOKEN/);
+    expect(() => loadConfig({ AGY_HELPER_TRANSPORT: 'http' })).toThrow(/TOKEN/);
+    expect(() => loadConfig({ AGY_HELPER_PROVIDER: 'agy-app-server' })).toThrow();
     const ok = loadConfig({
-      CODEX_HELPER_PROVIDER: 'codex-app-server',
-      CODEX_HELPER_ENABLE_APP_SERVER: 'true',
-      CODEX_HELPER_TRANSPORT: 'both',
-      CODEX_HELPER_HTTP_PORT: '3001',
-      CODEX_HELPER_HTTP_TOKEN: TOKEN,
+      AGY_HELPER_TRANSPORT: 'both',
+      AGY_HELPER_HTTP_TOKEN: TOKEN,
     });
     expect(ok.transport).toBe('both');
+    expect(ok.http?.port).toBe(39218);
   });
 });

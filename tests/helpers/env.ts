@@ -23,6 +23,7 @@ export function makeRepo(
   git(dir, 'config', 'user.email', 't@example.com');
   git(dir, 'config', 'user.name', 'Test');
   git(dir, 'config', 'commit.gpgsign', 'false');
+  git(dir, 'config', 'core.autocrlf', 'false');
   for (const [p, c] of Object.entries(files)) {
     mkdirSync(join(dir, p, '..'), { recursive: true });
     writeFileSync(join(dir, p), c);
@@ -48,7 +49,7 @@ export async function makeEnv(overrides: Partial<Config> = {}, mock = new MockPr
   const repo = makeRepo();
   const config = loadConfig(
     {},
-    { dataDir, logLevel: 'silent', retryBaseDelayMs: 20, syncWaitMs: 15_000, ...overrides },
+    { dataDir, logLevel: 'silent', retryBaseDelayMs: 20, syncWaitMs: 15_000, agyPath: join(dataDir, 'no-real-agy'), ...overrides },
   );
   const app = createApp(config, {
     logger: silentLogger,

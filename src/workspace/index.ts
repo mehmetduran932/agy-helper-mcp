@@ -97,20 +97,20 @@ export class WorkspaceService {
     const project = this.store.upsertProject(root);
 
     const slug = slugify(opts.name ?? 'task');
-    let branch = `codex/${slug}`;
+    let branch = `agy/${slug}`;
     for (
       let n = 2;
       (await branchExists(root, branch)) ||
       this.store.listWorktrees(project.id).some((w) => w.branch === branch);
       n++
     ) {
-      branch = `codex/${slug}-${n}`;
-      if (n > 99) branch = `codex/${slug}-${sha256(String(Math.random())).slice(0, 6)}`;
+      branch = `agy/${slug}-${n}`;
+      if (n > 99) branch = `agy/${slug}-${sha256(String(Math.random())).slice(0, 6)}`;
     }
     const dir = join(
       this.managedRoot(),
       `${basename(root)}-${sha256(root).slice(0, 8)}`,
-      branch.replace('codex/', ''),
+      branch.replace('agy/', ''),
     );
     await addWorktree(root, dir, branch, baseRevision);
     const path = realpathSync(dir);
@@ -133,7 +133,7 @@ export class WorkspaceService {
       carried = 1;
       baselineJson = JSON.stringify([...(await snapshotTree(path))]);
       warnings.push(
-        'Uncommitted changes were copied into the worktree. Such worktrees cannot be merged automatically; apply codex_worktree_diff manually.',
+        'Uncommitted changes were copied into the worktree. Such worktrees cannot be merged automatically; apply agy_worktree_diff manually.',
       );
     }
     const row = this.store.createWorktree({
@@ -329,12 +329,12 @@ export class WorkspaceService {
       throw new HelperError('CONFLICT', `Tasks are still running in this worktree: ${active.join(', ')}`);
 
     if ((await status(w.path)).length > 0) {
-      const msg = opts.commitMessage ?? `codex: ${w.name}`;
+      const msg = opts.commitMessage ?? `agy: ${w.name}`;
       await git(w.path, ['add', '-A']);
       const hasIdentity = (await git(w.path, ['config', 'user.email'], { allowFail: true })).trim() !== '';
       const identity = hasIdentity
         ? []
-        : ['-c', 'user.name=codex-helper', '-c', 'user.email=codex-helper@localhost'];
+        : ['-c', 'user.name=agy-helper', '-c', 'user.email=agy-helper@localhost'];
       await git(w.path, [...identity, 'commit', '-q', '-m', msg]);
       notes.push(
         'Uncommitted worktree changes were committed to the worktree branch (not to your current branch).',

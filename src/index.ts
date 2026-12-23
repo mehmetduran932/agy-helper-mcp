@@ -35,7 +35,7 @@ async function main(): Promise<void> {
     });
   }
   if (useStdio) await server.connect(new StdioServerTransport());
-  app.ctx.log.info('codex-helper-mcp ready', {
+  app.ctx.log.info('agy-helper-mcp ready', {
     transport: config.transport,
     provider: config.provider,
     httpPort: http?.port,

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Removes the Claude Code registration. Local data is only deleted with --purge-data --yes.
-#   ./scripts/uninstall.sh [--scope user|local|project] [--name codex-agent] [--purge-data --yes]
+#   ./scripts/uninstall.sh [--scope user|local|project] [--name agy-agent] [--purge-data --yes]
 set -euo pipefail
 
 SCOPE="user"
-NAME="codex-agent"
+NAME="agy-agent"
 PURGE=0
 YES=0
 
@@ -29,7 +29,7 @@ else
   echo "Claude Code CLI not found; nothing to unregister."
 fi
 
-DATA_DIR="${CODEX_HELPER_DATA_DIR:-$HOME/.codex-helper-mcp}"
+DATA_DIR="${AGY_HELPER_DATA_DIR:-$HOME/.agy-helper-mcp}"
 if [ "$PURGE" -eq 1 ]; then
   if [ "$YES" -ne 1 ]; then
     echo "Refusing to delete $DATA_DIR without --yes (it holds task history and worktrees)." >&2
@@ -44,7 +44,7 @@ if [ "$PURGE" -eq 1 ]; then
       rm -rf -- "$DATA_DIR"
       echo "Deleted $DATA_DIR"
     else
-      echo "$DATA_DIR does not look like a codex-helper-mcp data directory; leaving it alone." >&2
+      echo "$DATA_DIR does not look like a agy-helper-mcp data directory; leaving it alone." >&2
       exit 1
     fi
   fi

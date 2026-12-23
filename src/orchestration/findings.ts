@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { findingSchema, type Finding, type VerifiedFinding } from '../schemas/common.js';
 import { resolveInside } from '../security/paths.js';
 
-/** JSON Schema handed to Codex (`outputSchema`) so review output is machine-readable. */
+/** JSON Schema handed to Antigravity (`outputSchema`) so review output is machine-readable. */
 export const REVIEW_OUTPUT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -88,7 +88,7 @@ export function extractJson(text: string): unknown {
     const start = trimmed.indexOf('{');
     const end = trimmed.lastIndexOf('}');
     if (start >= 0 && end > start) return JSON.parse(trimmed.slice(start, end + 1));
-    throw new Error('Codex did not return JSON');
+    throw new Error('Antigravity did not return JSON');
   }
 }
 

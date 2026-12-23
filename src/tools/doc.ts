@@ -7,46 +7,46 @@ const GROUPS: Array<{ title: string; match: (n: string) => boolean }> = [
     title: 'System',
     match: (n) =>
       [
-        'codex_health',
-        'codex_version',
-        'codex_auth_status',
-        'codex_capabilities',
-        'codex_list_models',
-        'codex_model_settings_get',
-        'codex_model_settings_set',
-        'codex_config_get',
-        'codex_usage',
+        'agy_health',
+        'agy_version',
+        'agy_auth_status',
+        'agy_capabilities',
+        'agy_list_models',
+        'agy_model_settings_get',
+        'agy_model_settings_set',
+        'agy_config_get',
+        'agy_usage',
       ].includes(n),
   },
-  { title: 'Sessions', match: (n) => n.startsWith('codex_session_') },
+  { title: 'Sessions', match: (n) => n.startsWith('agy_session_') },
   {
     title: 'Tasks and orchestration',
     match: (n) =>
-      n.startsWith('codex_task_') ||
+      n.startsWith('agy_task_') ||
       [
-        'codex_delegate',
-        'codex_parallel',
-        'codex_batch',
-        'codex_review_loop',
-        'codex_recommend_mode',
+        'agy_delegate',
+        'agy_parallel',
+        'agy_batch',
+        'agy_review_loop',
+        'agy_recommend_mode',
       ].includes(n),
   },
   {
     title: 'Git worktrees',
     match: (n) =>
-      n.startsWith('codex_worktree_') || ['codex_changed_files', 'codex_conflict_check'].includes(n),
+      n.startsWith('agy_worktree_') || ['agy_changed_files', 'agy_conflict_check'].includes(n),
   },
   {
     title: 'Review and audit',
     match: (n) =>
-      /^codex_(review|review_diff|security_audit|performance_audit|accessibility_audit|dependency_audit|quality_check|verify_fix)$/.test(
+      /^agy_(review|review_diff|security_audit|performance_audit|accessibility_audit|dependency_audit|quality_check|verify_fix)$/.test(
         n,
       ),
   },
   {
     title: 'Development',
     match: (n) =>
-      /^codex_(implement|fix|refactor|optimize|document|generate_tests|run_tests|migrate|generate_component|generate_api)$/.test(
+      /^agy_(implement|fix|refactor|optimize|document|generate_tests|run_tests|migrate|generate_component|generate_api)$/.test(
         n,
       ),
   },
@@ -89,7 +89,7 @@ export function renderToolsDoc(tools: ToolDef[]): string {
     '',
     '## Common task parameters',
     '',
-    'Tools that start a Codex task accept these in addition to their own parameters (`projectPath` is the only required one). Tool sections below list only the extra parameters.',
+    'Tools that start a Antigravity task accept these in addition to their own parameters (`projectPath` is the only required one). Tool sections below list only the extra parameters.',
     '',
     ...rows(Object.entries(commonTaskShape) as Array<[string, z.ZodType]>),
     '',

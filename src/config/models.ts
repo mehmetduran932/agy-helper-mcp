@@ -3,7 +3,7 @@ import { HelperError } from '../utils/errors.js';
 
 /**
  * Runtime model selection. Values set through the MCP tools are stored in the helper's `configuration` table and win
- * over the CODEX_HELPER_*MODEL environment defaults; they are read on every task, so no restart is needed.
+ * over the AGY_HELPER_*MODEL environment defaults; they are read on every task, so no restart is needed.
  */
 export const MODEL_SCOPES = ['default', 'advisory', 'review', 'development'] as const;
 export type ModelScope = (typeof MODEL_SCOPES)[number];
@@ -46,7 +46,7 @@ export function validateModelValue(field: ModelField, value: string): string {
   return v;
 }
 
-/** Stores a runtime override; `null` removes it so the environment default (or Codex's own default) applies again. */
+/** Stores a runtime override; `null` removes it so the environment default (or Antigravity's own default) applies again. */
 export function setModelSetting(
   store: ConfigKv,
   scope: ModelScope,
@@ -78,7 +78,7 @@ export interface ModelSettingView {
   source: SettingSource;
 }
 
-/** What each scope is set to, and where the value comes from. `unset` means Codex's own default is used. */
+/** What each scope is set to, and where the value comes from. `unset` means Antigravity's own default is used. */
 export function describeModelSettings(
   config: ModelConfig,
   store: ConfigKv,

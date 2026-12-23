@@ -6,92 +6,90 @@
 
 ## Common task parameters
 
-Tools that start a Codex task accept these in addition to their own parameters (`projectPath` is the only required one). Tool sections below list only the extra parameters.
+Tools that start a Antigravity task accept these in addition to their own parameters (`projectPath` is the only required one). Tool sections below list only the extra parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `projectPath` | string | yes | Absolute path of the project directory Codex works in. |
+| `projectPath` | string | yes | Absolute path of the project directory Antigravity works in. |
 | `context` | string | no | Extra background from Claude: goals, decisions, previous results. Do not paste whole files; name them in targetFiles instead. |
-| `targetFiles` | string[] | no | Project-relative files Codex should focus on. Codex reads them itself. |
-| `allowedPaths` | string[] | no | For write tasks: the only paths Codex may modify. Violations are reported. |
-| `excludedPaths` | string[] | no | Paths Codex must not modify or read. |
+| `targetFiles` | string[] | no | Project-relative files Antigravity should focus on. Antigravity reads them itself. |
+| `allowedPaths` | string[] | no | For write tasks: the only paths Antigravity may modify. Violations are reported. |
+| `excludedPaths` | string[] | no | Paths Antigravity must not modify or read. |
 | `instructions` | string | no | Additional constraints or conventions to follow. |
 | `acceptanceCriteria` | string[] | no | Concrete, checkable conditions for the task to count as done. |
-| `model` | string | no | Model name; discover valid values with codex_list_models. |
-| `reasoningEffort` | string | no | Reasoning effort; discover valid values per model with codex_list_models. |
-| `sessionId` | string | no | Resume an existing Codex session created by codex_session_create or a previous call. |
+| `model` | string | no | Model name; discover valid values with agy_list_models. |
+| `reasoningEffort` | string | no | Reasoning effort; discover valid values per model with agy_list_models. |
+| `sessionId` | string | no | Resume an existing Antigravity session created by agy_session_create or a previous call. |
 | `sandboxMode` | "read-only" \| "workspace-write" \| "danger-full-access" | no | Can only tighten the tool default; never exceeds the server limit. |
 | `approvalPolicy` | "never" \| "on-request" \| "untrusted" \| "on-failure" | no | Headless runs normally use "never". |
 | `executionMode` | "advisor" \| "reviewer" \| "developer" \| "collaborative" \| "debate" \| "debug" \| "auto" | no | Agent working mode; advisor/reviewer/debate force read-only. |
 | `timeout` | integer | no | Timeout in milliseconds. |
 | `priority` | integer | no | Higher runs first when tasks are queued. |
-| `async` | boolean | no | true: return a taskId immediately; poll with codex_task_status / codex_task_wait. |
+| `async` | boolean | no | true: return a taskId immediately; poll with agy_task_status / agy_task_wait. |
 | `maxRetries` | integer | no | Automatic retries with exponential backoff for transient failures. |
 | `dependencies` | string[] | no | Task IDs that must complete before this task starts. |
-| `provider` | "codex-sdk" \| "codex-cli" \| "codex-app-server" | no | Override the default provider. |
+| `provider` | "agy-cli" | no | Override the default provider. |
 | `networkAccess` | boolean | no | Allow network inside the sandbox (needs server opt-in). |
 | `worktreeMode` | "shared" \| "isolated" \| "readonly" | no | Workspace strategy. shared: work in the project directory (sequential tasks). isolated: write tasks get their own Git worktree/branch (parallel development). readonly: analysis only, forces read-only. |
-| `worktreeId` | string | no | Run inside an existing worktree created with codex_worktree_create. |
+| `worktreeId` | string | no | Run inside an existing worktree created with agy_worktree_create. |
 | `requireCleanTree` | boolean | no | Refuse to start a shared-workspace write task while uncommitted changes exist. |
-| `previousTaskIds` | string[] | no | Earlier task IDs whose summaries/results are handed to Codex as context. |
+| `previousTaskIds` | string[] | no | Earlier task IDs whose summaries/results are handed to Antigravity as context. |
 
 ## System
 
-### `codex_health`
+### `agy_health`
 
-Check that the helper, its database and the Codex providers are usable, and show scheduler load. Call this first if anything misbehaves.
-
-Access: read-only.
-
-No parameters.
-
-### `codex_version`
-
-Versions of this MCP server, Node.js, the Codex CLI in use and the Codex SDK.
+Check that the helper, its database and the Antigravity providers are usable, and show scheduler load. Call this first if anything misbehaves.
 
 Access: read-only.
 
 No parameters.
 
-### `codex_auth_status`
+### `agy_version`
 
-Report whether the local Codex CLI is logged in (via `codex login status`). Uses the existing ChatGPT subscription session; no API key needed and no credentials are read.
+Versions of this MCP server, Node.js, and the agy CLI in use.
 
 Access: read-only.
 
 No parameters.
 
-### `codex_capabilities`
+### `agy_auth_status`
 
-What this helper can do: providers and their capabilities, task kinds, agent modes, sandbox limits, concurrency. Use to plan delegation. With discover=true it also probes the installed Codex (version, which providers actually start, live model catalog).
+Check whether agy can access its model catalog. This is an indirect authentication probe.
+
+Access: read-only.
+
+No parameters.
+
+### `agy_capabilities`
+
+What this helper can do: provider capabilities, task kinds, sandbox limits, and concurrency. With discover=true it probes the installed agy and model catalog.
 
 Access: read-only.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `discover` | boolean | no | Probe the installed Codex and the live model catalog (slower, spawns codex). |
+| `discover` | boolean | no | Probe the installed Antigravity and the live model catalog (slower, spawns agy). |
 
-### `codex_list_models`
+### `agy_list_models`
 
-Live model catalog from the installed Codex CLI, with the reasoning efforts each model supports. Use these values for the model/reasoningEffort parameters.
-
-Access: read-only.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `includeHidden` | boolean | no |  |
-
-### `codex_model_settings_get`
-
-Which Codex model and reasoning effort are used by default, for advisor tools, review/audit tools and development tools, and whether each value comes from a runtime setting, the environment, or Codex itself. A model/reasoningEffort passed to a tool call always wins over these.
+Live model catalog from agy models. Model IDs may include an effort suffix; an explicit reasoningEffort is passed with --effort.
 
 Access: read-only.
 
 No parameters.
 
-### `codex_model_settings_set`
+### `agy_model_settings_get`
 
-Choose the Codex model and reasoning effort used by default. scope "advisory" covers advisor tools (ask, second opinion, architecture, debug, ...), "review" covers review/audit tools, "development" covers implement/fix/refactor/etc., "default" covers everything else and is the fallback for the other three. Takes effect on the next task, no restart. Pass null to clear a value. Discover valid values with codex_list_models.
+Which Antigravity model and reasoning effort are used by default, for advisor tools, review/audit tools and development tools, and whether each value comes from a runtime setting, the environment, or Antigravity itself. A model/reasoningEffort passed to a tool call always wins over these.
+
+Access: read-only.
+
+No parameters.
+
+### `agy_model_settings_set`
+
+Choose the Antigravity model and reasoning effort used by default. scope "advisory" covers advisor tools (ask, second opinion, architecture, debug, ...), "review" covers review/audit tools, "development" covers implement/fix/refactor/etc., "default" covers everything else and is the fallback for the other three. Takes effect on the next task, no restart. Pass null to clear a value. Discover valid values with agy_list_models.
 
 Access: may change files or state.
 
@@ -101,9 +99,9 @@ Access: may change files or state.
 | `model` | any | no | Model id, or null to clear. |
 | `reasoningEffort` | any | no | Reasoning effort, or null to clear. |
 
-### `codex_config_get`
+### `agy_config_get`
 
-Effective helper configuration (secrets redacted) and persisted overrides. Does not read Codex credential files.
+Effective helper configuration (secrets redacted) and persisted overrides. Does not read Antigravity credential files.
 
 Access: read-only.
 
@@ -111,9 +109,9 @@ Access: read-only.
 | --- | --- | --- | --- |
 | `key` | string | no | Return only this top-level key. |
 
-### `codex_usage`
+### `agy_usage`
 
-Token usage measured by this helper plus official account usage/rate limits when the Codex app-server exposes them (never estimated). Call this BEFORE delegating sizeable work: `availability` says whether Codex has enough quota left (ok / low / blocked / unknown), whether work of the given workSize should be delegated, and what to do instead.
+Token usage measured by this helper and official quota buckets from agy usage --json. Unavailable quota is reported as unknown, never estimated.
 
 Access: read-only.
 
@@ -123,9 +121,9 @@ Access: read-only.
 
 ## Sessions
 
-### `codex_session_create`
+### `agy_session_create`
 
-Create a persistent Codex session for a project. Later calls pass sessionId so Codex keeps its context and nothing has to be re-sent. Sessions are also created automatically by every task.
+Create a persistent Antigravity session for a project. Later calls pass sessionId so Antigravity keeps its context and nothing has to be re-sent. Sessions are also created automatically by every task.
 
 Access: may change files or state.
 
@@ -135,11 +133,11 @@ Access: may change files or state.
 | `title` | string | no |  |
 | `model` | string | no |  |
 | `reasoningEffort` | string | no |  |
-| `provider` | "codex-sdk" \| "codex-cli" \| "codex-app-server" | no |  |
+| `provider` | "agy-cli" | no |  |
 
-### `codex_session_list`
+### `agy_session_list`
 
-List persisted Codex sessions, optionally for one project. Survives MCP restarts.
+List persisted Antigravity sessions, optionally for one project. Survives MCP restarts.
 
 Access: read-only.
 
@@ -149,21 +147,21 @@ Access: read-only.
 | `status` | "active" \| "closed" | no |  |
 | `limit` | integer | no |  |
 
-### `codex_session_resume`
+### `agy_session_resume`
 
-Re-open a closed session, or adopt an existing local Codex thread (threadId from `codex resume` / ~/.codex/sessions) as a session so Codex continues with its old context. Optionally send a follow-up prompt (read-only ask).
+Re-open a closed session, or adopt an existing local Antigravity thread (threadId from `agy resume` / ~/.agy/sessions) as a session so Antigravity continues with its old context. Optionally send a follow-up prompt (read-only ask).
 
 Access: may change files or state.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `sessionId` | string | no |  |
-| `threadId` | string | no | Existing Codex thread id to adopt (needs projectPath). |
+| `threadId` | string | no | Existing Antigravity thread id to adopt (needs projectPath). |
 | `projectPath` | string | no |  |
 | `prompt` | string | no | Follow-up question to send right away (read-only). |
 | `async` | boolean | no |  |
 
-### `codex_session_info`
+### `agy_session_info`
 
 Details of one session including its most recent tasks.
 
@@ -173,9 +171,9 @@ Access: read-only.
 | --- | --- | --- | --- |
 | `sessionId` | string | yes |  |
 
-### `codex_session_close`
+### `agy_session_close`
 
-Mark a session closed in the helper. The underlying Codex thread files are left untouched.
+Mark a session closed in the helper. The underlying Antigravity thread files are left untouched.
 
 Access: may change files or state.
 
@@ -183,9 +181,9 @@ Access: may change files or state.
 | --- | --- | --- | --- |
 | `sessionId` | string | yes |  |
 
-### `codex_session_history`
+### `agy_session_history`
 
-Tasks run in a session, newest first, with summaries (not full outputs; use codex_task_result for those).
+Tasks run in a session, newest first, with summaries (not full outputs; use agy_task_result for those).
 
 Access: read-only.
 
@@ -197,9 +195,9 @@ Access: read-only.
 
 ## Tasks and orchestration
 
-### `codex_delegate`
+### `agy_delegate`
 
-Generic delegation: run any Codex task kind. Asynchronous by default: returns a taskId immediately so Claude can keep working; poll with codex_task_status or block with codex_task_wait. Prefer this for independent, well-specified work.
+Generic delegation: run any Antigravity task kind. Asynchronous by default: returns a taskId immediately so Claude can keep working; poll with agy_task_status or block with agy_task_wait. Prefer this for independent, well-specified work.
 
 Access: may change files or state.
 
@@ -210,9 +208,9 @@ Accepts the common task parameters.
 | `kind` | "ask" \| "analyze" \| "plan" \| "architecture" \| "debug" \| "explain_code" \| "compare_solutions" \| "second_opinion" \| "research_codebase" \| "implement" \| "fix" \| "refactor" \| "optimize" \| "document" \| "generate_tests" \| "run_tests" \| "migrate" \| "generate_component" \| "generate_api" \| "review" \| "review_diff" \| "security_audit" \| "performance_audit" \| "accessibility_audit" \| "dependency_audit" \| "quality_check" \| "verify_fix" | yes |  |
 | `prompt` | string | yes |  |
 
-### `codex_parallel`
+### `agy_parallel`
 
-Submit several Codex tasks at once (e.g. component + API + tests + security review). They run concurrently up to the configured limit; tasks that write to the same workspace are serialized automatically, and dependsOn orders them. Returns task IDs; optionally waits.
+Submit several Antigravity tasks at once (e.g. component + API + tests + security review). They run concurrently up to the configured limit; tasks that write to the same workspace are serialized automatically, and dependsOn orders them. Returns task IDs; optionally waits.
 
 Access: may change files or state.
 
@@ -223,9 +221,9 @@ Access: may change files or state.
 | `wait` | boolean | no | Block (up to waitTimeoutMs) until all tasks finish. |
 | `waitTimeoutMs` | integer | no |  |
 
-### `codex_batch`
+### `agy_batch`
 
-Run one task kind over many prompts (e.g. review each module, explain each file). All items are queued; results via codex_task_result.
+Run one task kind over many prompts (e.g. review each module, explain each file). All items are queued; results via agy_task_result.
 
 Access: may change files or state.
 
@@ -240,7 +238,7 @@ Accepts the common task parameters.
 | `wait` | boolean | no |  |
 | `waitTimeoutMs` | integer | no |  |
 
-### `codex_task_status`
+### `agy_task_status`
 
 Compact status of a task: state, retry count, recent events. Cheap to poll.
 
@@ -250,7 +248,7 @@ Access: read-only.
 | --- | --- | --- | --- |
 | `taskId` | string | yes |  |
 
-### `codex_task_result`
+### `agy_task_result`
 
 Full structured result of a task (changed files, findings, test results) with paged output. Large outputs are returned in pages; pass nextOffset to continue.
 
@@ -262,7 +260,7 @@ Access: read-only.
 | `offset` | integer | no | Character offset for paging large output. |
 | `limit` | integer | no | Maximum characters to return (default 8000). |
 
-### `codex_task_logs`
+### `agy_task_logs`
 
 Event log of a task (commands run, file changes, messages), paginated by afterId.
 
@@ -274,9 +272,9 @@ Access: read-only.
 | `afterId` | integer | no |  |
 | `limit` | integer | no |  |
 
-### `codex_task_cancel`
+### `agy_task_cancel`
 
-Cancel a queued or running task (the Codex process is terminated). Files already changed are left as they are for inspection.
+Cancel a queued or running task (the Antigravity process is terminated). Files already changed are left as they are for inspection.
 
 Access: may change files or state.
 
@@ -284,7 +282,7 @@ Access: may change files or state.
 | --- | --- | --- | --- |
 | `taskId` | string | yes |  |
 
-### `codex_task_retry`
+### `agy_task_retry`
 
 Re-run a failed, cancelled, timed-out or interrupted task. Refused when the task already modified files unless acceptRework=true, to avoid changing the same files twice.
 
@@ -295,7 +293,7 @@ Access: may change files or state.
 | `taskId` | string | yes |  |
 | `acceptRework` | boolean | no |  |
 
-### `codex_task_list`
+### `agy_task_list`
 
 List tasks (persisted across restarts), newest first.
 
@@ -309,7 +307,7 @@ Access: read-only.
 | `limit` | integer | no |  |
 | `offset` | integer | no |  |
 
-### `codex_task_wait`
+### `agy_task_wait`
 
 Block until a task (or all/any of several) finishes, up to timeoutMs, then return its result. Use after async delegation when Claude has nothing else to do.
 
@@ -322,7 +320,7 @@ Access: read-only.
 | `mode` | "all" \| "any" | no |  |
 | `timeoutMs` | integer | no |  |
 
-### `codex_task_dependencies`
+### `agy_task_dependencies`
 
 Show what a task depends on and what depends on it; optionally add dependencies to a task that has not started (cycles are rejected).
 
@@ -333,9 +331,9 @@ Access: may change files or state.
 | `taskId` | string | yes |  |
 | `add` | string[] | no |  |
 
-### `codex_review_loop`
+### `agy_review_loop`
 
-Automatic workflow: Codex implements the task, tests run, independent Codex reviews check it, and blocking findings are sent back for fixes. Hard-capped iterations (server default 3; cannot be raised by input). Never commits or merges; ends with a report that Claude must verify. Asynchronous by default.
+Automatic workflow: Antigravity implements the task, tests run, independent Antigravity reviews check it, and blocking findings are sent back for fixes. Hard-capped iterations (server default 3; cannot be raised by input). Never commits or merges; ends with a report that Claude must verify. Asynchronous by default.
 
 Access: may change files or state.
 
@@ -354,9 +352,9 @@ Accepts the common task parameters.
 | `timeout` | integer | no | Overall loop timeout in ms (default 1h). |
 | `async` | boolean | no |  |
 
-### `codex_recommend_mode`
+### `agy_recommend_mode`
 
-Auto mode helper: from a few facts about the task, recommend whether to involve Codex and in which mode. Deterministic rules, no model call.
+Auto mode helper: from a few facts about the task, recommend whether to involve Antigravity and in which mode. Deterministic rules, no model call.
 
 Access: read-only.
 
@@ -374,20 +372,20 @@ Access: read-only.
 
 ## Git worktrees
 
-### `codex_worktree_create`
+### `agy_worktree_create`
 
-Create an isolated Git worktree + branch (codex/<name>) for parallel Codex development. Uncommitted changes in the main workspace are never touched; by default the worktree starts from the committed base. includeUncommitted=true copies them in (read-only copy, no stash/reset).
+Create an isolated Git worktree + branch (agy/<name>) for parallel Antigravity development. Uncommitted changes in the main workspace are never touched; by default the worktree starts from the committed base. includeUncommitted=true copies them in (read-only copy, no stash/reset).
 
 Access: may change files or state.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
 | `projectPath` | string | yes | Repository root. |
-| `name` | string | no | Short name, e.g. "feature-auth" (branch becomes codex/feature-auth, made unique if taken). |
+| `name` | string | no | Short name, e.g. "feature-auth" (branch becomes agy/feature-auth, made unique if taken). |
 | `baseRef` | string | no | Commit-ish to branch from (default HEAD). |
 | `includeUncommitted` | boolean | no |  |
 
-### `codex_worktree_list`
+### `agy_worktree_list`
 
 List worktrees managed by this helper with their status.
 
@@ -398,7 +396,7 @@ Access: read-only.
 | `projectPath` | string | no |  |
 | `includeRemoved` | boolean | no |  |
 
-### `codex_worktree_status`
+### `agy_worktree_status`
 
 Branch, commits ahead, changed files, uncommitted count and active tasks of a worktree.
 
@@ -408,7 +406,7 @@ Access: read-only.
 | --- | --- | --- | --- |
 | `worktreeId` | string | yes |  |
 
-### `codex_worktree_diff`
+### `agy_worktree_diff`
 
 Diff of a worktree against its base revision (stat, file list, or full patch, paged).
 
@@ -421,9 +419,9 @@ Access: read-only.
 | `offset` | integer | no | Character offset for paging large output. |
 | `limit` | integer | no | Maximum characters to return (default 8000). |
 
-### `codex_worktree_review`
+### `agy_worktree_review`
 
-Independent read-only Codex review (structured, verified findings) of everything changed in a worktree relative to its base.
+Independent read-only Antigravity review (structured, verified findings) of everything changed in a worktree relative to its base.
 
 Access: read-only.
 
@@ -435,7 +433,7 @@ Accepts the common task parameters.
 | `kind` | "review" \| "security_audit" \| "performance_audit" \| "accessibility_audit" \| "quality_check" | no |  |
 | `prompt` | string | no |  |
 
-### `codex_worktree_merge`
+### `agy_worktree_merge`
 
 Merge a worktree branch into the currently checked-out branch of the main workspace. Needs confirm=true. Refuses on conflicts or when it would endanger uncommitted edits in the main workspace. The merge is staged but NOT committed unless commit=true. Nothing is pushed.
 
@@ -448,7 +446,7 @@ Access: changes state (destructive).
 | `commit` | boolean | no |  |
 | `commitMessage` | string | no |  |
 
-### `codex_worktree_cleanup`
+### `agy_worktree_cleanup`
 
 Remove a worktree and its branch. Refuses when work is unmerged or uncommitted unless discard=true. Only touches the helper-managed worktree directory.
 
@@ -459,9 +457,9 @@ Access: changes state (destructive).
 | `worktreeId` | string | yes |  |
 | `discard` | boolean | no |  |
 
-### `codex_changed_files`
+### `agy_changed_files`
 
-Files changed in a project workspace (or a worktree) with the Codex task that owns each file, so concurrent edits can be spotted.
+Files changed in a project workspace (or a worktree) with the Antigravity task that owns each file, so concurrent edits can be spotted.
 
 Access: read-only.
 
@@ -470,7 +468,7 @@ Access: read-only.
 | `projectPath` | string | no |  |
 | `worktreeId` | string | no |  |
 
-### `codex_conflict_check`
+### `agy_conflict_check`
 
 Check whether worktrees can be merged: overlap with main, overlap with uncommitted edits, simulated 3-way merge conflicts (no files touched), overlap between worktrees and task file claims.
 
@@ -483,9 +481,9 @@ Access: read-only.
 
 ## Review and audit
 
-### `codex_review`
+### `agy_review`
 
-Independent code review by Codex of target files or recent uncommitted changes. Returns structured findings (severity, category, file, line, description, evidence, fix, confidence); each finding is checked against the real file. Read-only.
+Independent code review by Antigravity of target files or recent uncommitted changes. Returns structured findings (severity, category, file, line, description, evidence, fix, confidence); each finding is checked against the real file. Read-only.
 
 Access: read-only.
 
@@ -493,11 +491,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
 
-### `codex_review_diff`
+### `agy_review_diff`
 
-Codex reviews a Git diff (e.g. against a base branch) and returns verified structured findings. Read-only.
+Antigravity reviews a Git diff (e.g. against a base branch) and returns verified structured findings. Read-only.
 
 Access: read-only.
 
@@ -508,21 +506,9 @@ Accepts the common task parameters.
 | `prompt` | string | no |  |
 | `base` | string | no | Git ref to diff against, e.g. main. Default: uncommitted changes vs HEAD. |
 
-### `codex_security_audit`
+### `agy_security_audit`
 
-Security audit by Codex (injection, authz, secrets, traversal, crypto…). Structured, verified findings. Read-only.
-
-Access: read-only.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
-
-### `codex_performance_audit`
-
-Performance audit by Codex. Structured, verified findings. Read-only.
+Security audit by Antigravity (injection, authz, secrets, traversal, crypto…). Structured, verified findings. Read-only.
 
 Access: read-only.
 
@@ -530,23 +516,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
 
-### `codex_accessibility_audit`
+### `agy_performance_audit`
 
-Accessibility (WCAG 2.2 AA) audit of UI code by Codex. Structured, verified findings. Read-only.
-
-Access: read-only.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
-
-### `codex_dependency_audit`
-
-Dependency audit (outdated/vulnerable/unused/licence) by Codex from manifests and lockfiles. Read-only.
+Performance audit by Antigravity. Structured, verified findings. Read-only.
 
 Access: read-only.
 
@@ -554,23 +528,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
 
-### `codex_quality_check`
+### `agy_accessibility_audit`
 
-Overall quality gate by Codex (tests, error handling, complexity, dead code). Structured, verified findings. Read-only.
-
-Access: read-only.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
-
-### `codex_verify_fix`
-
-Ask Codex to verify that a fix really resolves the original problem without regressions. Read-only.
+Accessibility (WCAG 2.2 AA) audit of UI code by Antigravity. Structured, verified findings. Read-only.
 
 Access: read-only.
 
@@ -578,26 +540,50 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
+
+### `agy_dependency_audit`
+
+Dependency audit (outdated/vulnerable/unused/licence) by Antigravity from manifests and lockfiles. Read-only.
+
+Access: read-only.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
+
+### `agy_quality_check`
+
+Overall quality gate by Antigravity (tests, error handling, complexity, dead code). Structured, verified findings. Read-only.
+
+Access: read-only.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
+
+### `agy_verify_fix`
+
+Ask Antigravity to verify that a fix really resolves the original problem without regressions. Read-only.
+
+Access: read-only.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `originalProblem` | string | no |  |
 
 ## Development
 
-### `codex_implement`
+### `agy_implement`
 
-Delegate an implementation task to Codex, which writes code (and runs tests) in the workspace. Requires Git. Set allowedPaths to confine it. Nothing is committed automatically. Verify the result before accepting.
-
-Access: may change files or state.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
-
-### `codex_fix`
-
-Delegate a bug fix to Codex (reproduce, fix root cause, add regression test). Requires Git.
+Delegate an implementation task to Antigravity, which writes code (and runs tests) in the workspace. Requires Git. Set allowedPaths to confine it. Nothing is committed automatically. Verify the result before accepting.
 
 Access: may change files or state.
 
@@ -605,25 +591,25 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
+
+### `agy_fix`
+
+Delegate a bug fix to Antigravity (reproduce, fix root cause, add regression test). Requires Git.
+
+Access: may change files or state.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `errorLogs` | string | no |  |
 | `stackTrace` | string | no |  |
 
-### `codex_refactor`
+### `agy_refactor`
 
-Delegate a behaviour-preserving refactor to Codex. Requires Git.
-
-Access: may change files or state.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
-
-### `codex_optimize`
-
-Delegate a performance optimization to Codex. Requires Git.
+Delegate a behaviour-preserving refactor to Antigravity. Requires Git.
 
 Access: may change files or state.
 
@@ -631,23 +617,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 
-### `codex_document`
+### `agy_optimize`
 
-Have Codex write or update documentation and comments only. Requires Git.
-
-Access: may change files or state.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
-
-### `codex_generate_tests`
-
-Have Codex write tests for the target code and run them. Requires Git.
+Delegate a performance optimization to Antigravity. Requires Git.
 
 Access: may change files or state.
 
@@ -655,11 +629,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 
-### `codex_run_tests`
+### `agy_document`
 
-Have Codex run test commands and report real exit codes. Reported results are cross-checked against the commands Codex actually executed.
+Have Antigravity write or update documentation and comments only. Requires Git.
 
 Access: may change files or state.
 
@@ -667,24 +641,36 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
+
+### `agy_generate_tests`
+
+Have Antigravity write tests for the target code and run them. Requires Git.
+
+Access: may change files or state.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
+
+### `agy_run_tests`
+
+Have Antigravity run test commands and report real exit codes. Reported results are cross-checked against the commands Antigravity actually executed.
+
+Access: may change files or state.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
 | `commands` | string[] | no | Exact commands to run; omitted = project default test command. |
 
-### `codex_migrate`
+### `agy_migrate`
 
-Delegate a migration (framework/API/library/language version) to Codex in verified steps. Requires Git.
-
-Access: may change files or state.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
-
-### `codex_generate_component`
-
-Have Codex generate a UI component (e.g. Angular/React/Vue) following project conventions. Requires Git.
+Delegate a migration (framework/API/library/language version) to Antigravity in verified steps. Requires Git.
 
 Access: may change files or state.
 
@@ -692,13 +678,25 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
+
+### `agy_generate_component`
+
+Have Antigravity generate a UI component (e.g. Angular/React/Vue) following project conventions. Requires Git.
+
+Access: may change files or state.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `framework` | string | no |  |
 | `componentName` | string | no |  |
 
-### `codex_generate_api`
+### `agy_generate_api`
 
-Have Codex generate REST/GraphQL endpoints (e.g. Spring Boot, Express, FastAPI) following project conventions. Requires Git.
+Have Antigravity generate REST/GraphQL endpoints (e.g. Spring Boot, Express, FastAPI) following project conventions. Requires Git.
 
 Access: may change files or state.
 
@@ -706,27 +704,15 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `framework` | string | no |  |
 | `apiSpec` | string | no | OpenAPI fragment or description of the contract. |
 
 ## Advisory
 
-### `codex_ask`
+### `agy_ask`
 
-Ask Codex a question about the codebase or a technical topic. Read-only; Codex reads the files itself. Use for quick independent answers.
-
-Access: read-only.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
-
-### `codex_analyze`
-
-Have Codex analyze code or a subsystem (structure, data flow, risks). Read-only.
+Ask Antigravity a question about the codebase or a technical topic. Read-only; Antigravity reads the files itself. Use for quick independent answers.
 
 Access: read-only.
 
@@ -734,23 +720,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 
-### `codex_plan`
+### `agy_analyze`
 
-Get an independent implementation plan from Codex (steps, files, risks, tests). Read-only; nothing is implemented.
-
-Access: read-only.
-
-Accepts the common task parameters.
-
-| Parameter | Type | Required | Description |
-| --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
-
-### `codex_architecture`
-
-Ask Codex for architecture advice or a critique of an architecture decision. Use for complex design decisions where a second view helps. Read-only.
+Have Antigravity analyze code or a subsystem (structure, data flow, risks). Read-only.
 
 Access: read-only.
 
@@ -758,11 +732,11 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 
-### `codex_debug`
+### `agy_plan`
 
-Hand a hard bug to Codex as a second developer. Provide stack traces, logs, previous attempts, expected vs actual behaviour. Read-only: Codex diagnoses and proposes a fix; Claude applies or delegates it.
+Get an independent implementation plan from Antigravity (steps, files, risks, tests). Read-only; nothing is implemented.
 
 Access: read-only.
 
@@ -770,16 +744,40 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
+
+### `agy_architecture`
+
+Ask Antigravity for architecture advice or a critique of an architecture decision. Use for complex design decisions where a second view helps. Read-only.
+
+Access: read-only.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
+
+### `agy_debug`
+
+Hand a hard bug to Antigravity as a second developer. Provide stack traces, logs, previous attempts, expected vs actual behaviour. Read-only: Antigravity diagnoses and proposes a fix; Claude applies or delegates it.
+
+Access: read-only.
+
+Accepts the common task parameters.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `stackTrace` | string | no |  |
 | `errorLogs` | string | no |  |
 | `previousAttempts` | string[] | no | What Claude already tried and why it failed. |
 | `expectedBehavior` | string | no |  |
 | `actualBehavior` | string | no |  |
 
-### `codex_explain_code`
+### `agy_explain_code`
 
-Have Codex explain what code does and why. Read-only.
+Have Antigravity explain what code does and why. Read-only.
 
 Access: read-only.
 
@@ -787,12 +785,12 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | no | What you want Codex to do or answer. |
+| `prompt` | string | no | What you want Antigravity to do or answer. |
 | `depth` | "brief" \| "detailed" | no |  |
 
-### `codex_compare_solutions`
+### `agy_compare_solutions`
 
-Debate mode: give Codex the problem and two or more candidate solutions (e.g. Claude's and its own) and get a scored comparison on performance, security, maintainability, complexity, cost and fit. Read-only.
+Debate mode: give Antigravity the problem and two or more candidate solutions (e.g. Claude's and its own) and get a scored comparison on performance, security, maintainability, complexity, cost and fit. Read-only.
 
 Access: read-only.
 
@@ -800,13 +798,13 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `solutions` | object[] | yes |  |
 | `criteria` | string[] | no | Override the default criteria. |
 
-### `codex_second_opinion`
+### `agy_second_opinion`
 
-Ask Codex for an independent second opinion on an approach, design or piece of code Claude produced. Read-only.
+Ask Antigravity for an independent second opinion on an approach, design or piece of code Claude produced. Read-only.
 
 Access: read-only.
 
@@ -814,12 +812,12 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |
 | `claudeApproach` | string | no | The approach or reasoning to be critiqued. |
 
-### `codex_research_codebase`
+### `agy_research_codebase`
 
-Have Codex investigate a question across the repository and report findings with file paths and lines. Read-only.
+Have Antigravity investigate a question across the repository and report findings with file paths and lines. Read-only.
 
 Access: read-only.
 
@@ -827,4 +825,4 @@ Accepts the common task parameters.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `prompt` | string | yes | What you want Codex to do or answer. |
+| `prompt` | string | yes | What you want Antigravity to do or answer. |

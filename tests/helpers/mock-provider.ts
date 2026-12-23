@@ -12,7 +12,7 @@ export type MockScript = (
   call: number,
 ) => Promise<Partial<ProviderRunResult> | void> | Partial<ProviderRunResult> | void;
 
-/** Deterministic stand-in for Codex used by every test that must not hit a real model. */
+/** Deterministic stand-in for Antigravity used by every test that must not hit a real model. */
 export class MockProvider implements AgentProvider {
   readonly experimental = false;
   readonly calls: ProviderRunRequest[] = [];
@@ -21,7 +21,7 @@ export class MockProvider implements AgentProvider {
   private n = 0;
 
   constructor(
-    readonly id: 'codex-sdk' | 'codex-cli' = 'codex-sdk',
+    readonly id: 'agy-cli' = 'agy-cli',
     public script: MockScript = () => ({ finalResponse: 'mock answer' }),
     public available = true,
   ) {}
@@ -33,7 +33,7 @@ export class MockProvider implements AgentProvider {
       streaming: true,
       resume: true,
       outputSchema: true,
-      approvalPolicies: ['never', 'on-request', 'untrusted', 'on-failure'],
+      approvalPolicies: ['never'],
       networkControl: true,
       additionalDirs: true,
       cancellation: true,

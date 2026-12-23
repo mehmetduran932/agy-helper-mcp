@@ -1,3 +1,4 @@
+import { redactString } from '../../security/redact.js';
 import { z } from 'zod';
 import type { WorktreeRow } from '../../database/types.js';
 import { status } from '../../git/index.js';
@@ -31,10 +32,10 @@ const REVIEW_KINDS = z.enum([
 export function gitTools(): ToolDef[] {
   return [
     defineTool({
-      name: 'codex_worktree_create',
+      name: 'agy_worktree_create',
       title: 'Create worktree',
       description:
-        'Create an isolated Git worktree + branch (codex/<name>) for parallel Codex development. Uncommitted changes in the main workspace are never touched; by default the worktree starts from the committed base. includeUncommitted=true copies them in (read-only copy, no stash/reset).',
+        'Create an isolated Git worktree + branch (agy/<name>) for parallel Antigravity development. Uncommitted changes in the main workspace are never touched; by default the worktree starts from the committed base. includeUncommitted=true copies them in (read-only copy, no stash/reset).',
       input: {
         projectPath: z.string().min(1).describe('Repository root.'),
         name: z
@@ -43,7 +44,7 @@ export function gitTools(): ToolDef[] {
           .max(60)
           .optional()
           .describe(
-            'Short name, e.g. "feature-auth" (branch becomes codex/feature-auth, made unique if taken).',
+            'Short name, e.g. "feature-auth" (branch becomes agy/feature-auth, made unique if taken).',
           ),
         baseRef: z.string().max(200).optional().describe('Commit-ish to branch from (default HEAD).'),
         includeUncommitted: z.boolean().optional(),
@@ -61,7 +62,7 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_worktree_list',
+      name: 'agy_worktree_list',
       title: 'List worktrees',
       description: 'List worktrees managed by this helper with their status.',
       input: { projectPath: z.string().optional(), includeRemoved: z.boolean().optional() },
@@ -77,7 +78,7 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_worktree_status',
+      name: 'agy_worktree_status',
       title: 'Worktree status',
       description: 'Branch, commits ahead, changed files, uncommitted count and active tasks of a worktree.',
       input: { worktreeId: z.string() },
@@ -98,7 +99,7 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_worktree_diff',
+      name: 'agy_worktree_diff',
       title: 'Worktree diff',
       description: 'Diff of a worktree against its base revision (stat, file list, or full patch, paged).',
       input: { worktreeId: z.string(), format: z.enum(['stat', 'files', 'patch']).optional(), ...pageShape },
@@ -115,10 +116,10 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_worktree_review',
+      name: 'agy_worktree_review',
       title: 'Review a worktree',
       description:
-        'Independent read-only Codex review (structured, verified findings) of everything changed in a worktree relative to its base.',
+        'Independent read-only Antigravity review (structured, verified findings) of everything changed in a worktree relative to its base.',
       input: {
         worktreeId: z.string(),
         kind: REVIEW_KINDS.optional(),
@@ -135,7 +136,8 @@ export function gitTools(): ToolDef[] {
         if (!project) throw new HelperError('NOT_FOUND', 'Project of worktree is unknown');
         return ctx.tasks.submit({
           kind: a.kind ?? 'review',
-          userPrompt: `${a.prompt ?? 'Review all changes in this worktree.'} The base revision is ${w.base_revision}: run \`git diff ${w.base_revision}\` and list untracked files with \`git status --porcelain\`.`,
+          userPrompt: `${a.prompt ?? 'Review all changes in this worktree.'} Review the supplied diff.`,
+          sections: [{ title: 'Git diff supplied by helper', body: redactString((await ctx.workspace.diff(w.id, 'patch')).slice(0, 100000)) }],
           params: {
             projectPath: project.path,
             worktreeId: w.id,
@@ -149,7 +151,7 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_worktree_merge',
+      name: 'agy_worktree_merge',
       title: 'Merge worktree',
       description:
         'Merge a worktree branch into the currently checked-out branch of the main workspace. Needs confirm=true. Refuses on conflicts or when it would endanger uncommitted edits in the main workspace. The merge is staged but NOT committed unless commit=true. Nothing is pushed.',
@@ -174,7 +176,7 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_worktree_cleanup',
+      name: 'agy_worktree_cleanup',
       title: 'Remove worktree',
       description:
         'Remove a worktree and its branch. Refuses when work is unmerged or uncommitted unless discard=true. Only touches the helper-managed worktree directory.',
@@ -190,10 +192,10 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_changed_files',
+      name: 'agy_changed_files',
       title: 'Changed files and owners',
       description:
-        'Files changed in a project workspace (or a worktree) with the Codex task that owns each file, so concurrent edits can be spotted.',
+        'Files changed in a project workspace (or a worktree) with the Antigravity task that owns each file, so concurrent edits can be spotted.',
       input: { projectPath: z.string().optional(), worktreeId: z.string().optional() },
       readOnly: true,
       handler: async (a, ctx) => {
@@ -222,7 +224,7 @@ export function gitTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_conflict_check',
+      name: 'agy_conflict_check',
       title: 'Conflict check',
       description:
         'Check whether worktrees can be merged: overlap with main, overlap with uncommitted edits, simulated 3-way merge conflicts (no files touched), overlap between worktrees and task file claims.',

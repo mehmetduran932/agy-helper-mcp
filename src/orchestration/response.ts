@@ -78,7 +78,7 @@ function defaultSummary(t: TaskRow): string {
     case 'blocked':
       return 'Task is waiting for its dependencies.';
     case 'running':
-      return 'Task is running. Use codex_task_wait or codex_task_status to follow it.';
+      return 'Task is running. Use agy_task_wait or agy_task_status to follow it.';
     case 'completed':
       return 'Task completed.';
     default:

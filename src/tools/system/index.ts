@@ -8,8 +8,8 @@ import {
   validateModelValue,
   withModelOverrides,
 } from '../../config/models.js';
-import { authStatus, listModels } from '../../providers/codex-info.js';
-import { codexVersion } from '../../providers/codex-binary.js';
+import { authStatus, listModels } from '../../providers/agy-info.js';
+import { agyVersion } from '../../providers/agy-binary.js';
 import { assessAvailability } from '../../providers/usage.js';
 import { KINDS } from '../../orchestration/kinds.js';
 import { HelperError, toErrorMessage } from '../../utils/errors.js';
@@ -24,10 +24,10 @@ export const SERVER_VERSION = pkg.version;
 export function systemTools(): ToolDef[] {
   return [
     defineTool({
-      name: 'codex_health',
-      title: 'Codex helper health',
+      name: 'agy_health',
+      title: 'Antigravity helper health',
       description:
-        'Check that the helper, its database and the Codex providers are usable, and show scheduler load. Call this first if anything misbehaves.',
+        'Check that the helper, its database and the Antigravity providers are usable, and show scheduler load. Call this first if anything misbehaves.',
       input: {},
       readOnly: true,
       handler: async (_a, ctx) => {
@@ -71,15 +71,15 @@ export function systemTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_version',
+      name: 'agy_version',
       title: 'Versions',
-      description: 'Versions of this MCP server, Node.js, the Codex CLI in use and the Codex SDK.',
+      description: 'Versions of this MCP server, Node.js, and the agy CLI in use.',
       input: {},
       readOnly: true,
       handler: async (_a, ctx) => {
         let cli: string | { error: string };
         try {
-          cli = await codexVersion(ctx.providers.binary);
+          cli = await agyVersion(ctx.providers.binary);
         } catch (err) {
           cli = { error: toErrorMessage(err) };
         }
@@ -87,18 +87,17 @@ export function systemTools(): ToolDef[] {
           data: {
             server: SERVER_VERSION,
             node: process.version,
-            codexCli: cli,
-            codexBinarySource: ctx.providers.binary.source,
-            codexSdk: pkg.dependencies['@openai/codex-sdk'],
+            agyCli: cli,
+            agyBinarySource: ctx.providers.binary.source,
           },
         });
       },
     }),
     defineTool({
-      name: 'codex_auth_status',
-      title: 'Codex login status',
+      name: 'agy_auth_status',
+      title: 'agy catalog access',
       description:
-        'Report whether the local Codex CLI is logged in (via `codex login status`). Uses the existing ChatGPT subscription session; no API key needed and no credentials are read.',
+        'Check whether agy can access its model catalog. This is an indirect authentication probe.',
       input: {},
       readOnly: true,
       handler: async (_a, ctx) => {
@@ -112,15 +111,15 @@ export function systemTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_capabilities',
+      name: 'agy_capabilities',
       title: 'Capabilities',
       description:
-        'What this helper can do: providers and their capabilities, task kinds, agent modes, sandbox limits, concurrency. Use to plan delegation. With discover=true it also probes the installed Codex (version, which providers actually start, live model catalog).',
+        'What this helper can do: provider capabilities, task kinds, sandbox limits, and concurrency. With discover=true it probes the installed agy and model catalog.',
       input: {
         discover: z
           .boolean()
           .optional()
-          .describe('Probe the installed Codex and the live model catalog (slower, spawns codex).'),
+          .describe('Probe the installed Antigravity and the live model catalog (slower, spawns agy).'),
       },
       readOnly: true,
       handler: async (a, ctx) => {
@@ -137,13 +136,13 @@ export function systemTools(): ToolDef[] {
               output: k.output,
             })),
             executionModes: {
-              advisor: 'Claude develops, Codex advises (read-only)',
-              reviewer: "Codex reviews Claude's code (read-only)",
-              developer: 'Codex writes code in an allowed workspace',
+              advisor: 'Claude develops, Antigravity advises (read-only)',
+              reviewer: "Antigravity reviews Claude's code (read-only)",
+              developer: 'Antigravity writes code in an allowed workspace',
               collaborative: 'Parallel work on separate modules in isolated worktrees',
               debate: 'Independent solutions compared on explicit criteria (read-only)',
-              debug: 'Codex acts as second developer on a hard bug',
-              auto: 'Claude picks (see codex_recommend_mode)',
+              debug: 'Antigravity acts as second developer on a hard bug',
+              auto: 'Claude picks (see agy_recommend_mode)',
             },
             limits: {
               maxSandbox: ctx.config.maxSandbox,
@@ -158,15 +157,15 @@ export function systemTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_list_models',
-      title: 'List Codex models',
+      name: 'agy_list_models',
+      title: 'List Antigravity models',
       description:
-        'Live model catalog from the installed Codex CLI, with the reasoning efforts each model supports. Use these values for the model/reasoningEffort parameters.',
-      input: { includeHidden: z.boolean().optional() },
+        'Live model catalog from agy models. Model IDs may include an effort suffix; an explicit reasoningEffort is passed with --effort.',
+      input: {},
       readOnly: true,
-      handler: async (a, ctx) => {
+      handler: async (_a, ctx) => {
         try {
-          const models = await listModels(ctx.providers.binary, a.includeHidden ?? false);
+          const models = await listModels(ctx.providers.binary);
           return emptyResponse(`${models.length} model(s)`, { data: { models } });
         } catch (err) {
           return emptyResponse('Could not read the model catalog', {
@@ -178,10 +177,10 @@ export function systemTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_model_settings_get',
+      name: 'agy_model_settings_get',
       title: 'Model settings',
       description:
-        'Which Codex model and reasoning effort are used by default, for advisor tools, review/audit tools and development tools, and whether each value comes from a runtime setting, the environment, or Codex itself. A model/reasoningEffort passed to a tool call always wins over these.',
+        'Which Antigravity model and reasoning effort are used by default, for advisor tools, review/audit tools and development tools, and whether each value comes from a runtime setting, the environment, or Antigravity itself. A model/reasoningEffort passed to a tool call always wins over these.',
       input: {},
       readOnly: true,
       handler: (_a, ctx) =>
@@ -189,15 +188,15 @@ export function systemTools(): ToolDef[] {
           data: {
             settings: describeModelSettings(withModelOverrides(ctx.config, ctx.store), ctx.store),
             precedence:
-              'call parameter > session > category setting (advisory/review/development) > default setting > Codex default',
+              'call parameter > session > category setting (advisory/review/development) > default setting > Antigravity default',
           },
         }),
     }),
     defineTool({
-      name: 'codex_model_settings_set',
+      name: 'agy_model_settings_set',
       title: 'Set model settings',
       description:
-        'Choose the Codex model and reasoning effort used by default. scope "advisory" covers advisor tools (ask, second opinion, architecture, debug, ...), "review" covers review/audit tools, "development" covers implement/fix/refactor/etc., "default" covers everything else and is the fallback for the other three. Takes effect on the next task, no restart. Pass null to clear a value. Discover valid values with codex_list_models.',
+        'Choose the Antigravity model and reasoning effort used by default. scope "advisory" covers advisor tools (ask, second opinion, architecture, debug, ...), "review" covers review/audit tools, "development" covers implement/fix/refactor/etc., "default" covers everything else and is the fallback for the other three. Takes effect on the next task, no restart. Pass null to clear a value. Discover valid values with agy_list_models.',
       input: {
         scope: z.enum(MODEL_SCOPES).describe('advisory | review | development | default'),
         model: z.string().max(100).nullable().optional().describe('Model id, or null to clear.'),
@@ -223,7 +222,7 @@ export function systemTools(): ToolDef[] {
             ? a.reasoningEffort
             : validateModelValue('reasoningEffort', a.reasoningEffort);
         try {
-          const catalog = await listModels(ctx.providers.binary, true);
+          const catalog = await listModels(ctx.providers.binary);
           const chosen = model
             ? catalog.find((m) => m.id === model)
             : catalog.find(
@@ -233,14 +232,14 @@ export function systemTools(): ToolDef[] {
                     .value,
               );
           if (model && !chosen)
-            warnings.push(`Model "${model}" is not in the Codex catalog (codex_list_models).`);
-          if (effort && chosen && !chosen.reasoningEfforts.includes(effort)) {
+            warnings.push(`Model "${model}" is not in the Antigravity catalog (agy_list_models).`);
+          if (effort && chosen && chosen.reasoningEfforts.length > 0 && !chosen.reasoningEfforts.includes(effort)) {
             warnings.push(
               `Reasoning effort "${effort}" is not listed for ${chosen.id} (supported: ${chosen.reasoningEfforts.join(', ')}).`,
             );
           }
         } catch {
-          warnings.push('Could not read the Codex model catalog, so the values were not checked against it.');
+          warnings.push('Could not read the Antigravity model catalog, so the values were not checked against it.');
         }
         if (model !== undefined) setModelSetting(ctx.store, a.scope, 'model', model);
         if (effort !== undefined) setModelSetting(ctx.store, a.scope, 'reasoningEffort', effort);
@@ -251,10 +250,10 @@ export function systemTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_config_get',
+      name: 'agy_config_get',
       title: 'Helper configuration',
       description:
-        'Effective helper configuration (secrets redacted) and persisted overrides. Does not read Codex credential files.',
+        'Effective helper configuration (secrets redacted) and persisted overrides. Does not read Antigravity credential files.',
       input: { key: z.string().max(100).optional().describe('Return only this top-level key.') },
       readOnly: true,
       handler: (a, ctx) => {
@@ -264,10 +263,10 @@ export function systemTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_usage',
-      title: 'Codex usage',
+      name: 'agy_usage',
+      title: 'Antigravity usage',
       description:
-        'Token usage measured by this helper plus official account usage/rate limits when the Codex app-server exposes them (never estimated). Call this BEFORE delegating sizeable work: `availability` says whether Codex has enough quota left (ok / low / blocked / unknown), whether work of the given workSize should be delegated, and what to do instead.',
+        'Token usage measured by this helper and official quota buckets from agy usage --json. Unavailable quota is reported as unknown, never estimated.',
       input: {
         workSize: z
           .enum(['small', 'medium', 'large'])
@@ -315,7 +314,6 @@ async function discover(ctx: ToolContext): Promise<Record<string, unknown>> {
   return {
     binary: { source: ctx.providers.binary.source },
     providers: probes,
-    appServerEnabled: ctx.config.enableAppServer,
     models,
     note: 'Parameters not offered by a provider (see capabilities.providers) are rejected, never silently ignored.',
   };

@@ -9,7 +9,7 @@ const view = (s: SessionRow, ctx: ToolContext): Record<string, unknown> => ({
   sessionId: s.id,
   project: ctx.store.getProject(s.project_id)?.path,
   provider: s.provider,
-  codexThreadId: s.thread_id,
+  agyThreadId: s.thread_id,
   title: s.title,
   status: s.status,
   model: s.model,
@@ -28,10 +28,10 @@ function mustGet(ctx: ToolContext, id: string): SessionRow {
 export function sessionTools(): ToolDef[] {
   return [
     defineTool({
-      name: 'codex_session_create',
+      name: 'agy_session_create',
       title: 'Create session',
       description:
-        'Create a persistent Codex session for a project. Later calls pass sessionId so Codex keeps its context and nothing has to be re-sent. Sessions are also created automatically by every task.',
+        'Create a persistent Antigravity session for a project. Later calls pass sessionId so Antigravity keeps its context and nothing has to be re-sent. Sessions are also created automatically by every task.',
       input: {
         projectPath: z.string().min(1),
         title: z.string().max(200).optional(),
@@ -57,9 +57,9 @@ export function sessionTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_session_list',
+      name: 'agy_session_list',
       title: 'List sessions',
-      description: 'List persisted Codex sessions, optionally for one project. Survives MCP restarts.',
+      description: 'List persisted Antigravity sessions, optionally for one project. Survives MCP restarts.',
       input: {
         projectPath: z.string().optional(),
         status: z.enum(['active', 'closed']).optional(),
@@ -77,10 +77,10 @@ export function sessionTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_session_resume',
+      name: 'agy_session_resume',
       title: 'Resume session',
       description:
-        'Re-open a closed session, or adopt an existing local Codex thread (threadId from `codex resume` / ~/.codex/sessions) as a session so Codex continues with its old context. Optionally send a follow-up prompt (read-only ask).',
+        'Re-open a closed session, or adopt an existing local Antigravity thread (threadId from `agy resume` / ~/.agy/sessions) as a session so Antigravity continues with its old context. Optionally send a follow-up prompt (read-only ask).',
       input: {
         sessionId: z.string().optional(),
         threadId: z
@@ -88,7 +88,7 @@ export function sessionTools(): ToolDef[] {
           .min(1)
           .max(200)
           .optional()
-          .describe('Existing Codex thread id to adopt (needs projectPath).'),
+          .describe('Existing Antigravity thread id to adopt (needs projectPath).'),
         projectPath: z.string().optional(),
         prompt: z
           .string()
@@ -108,14 +108,14 @@ export function sessionTools(): ToolDef[] {
           const project = ctx.store.upsertProject(path);
           const existing = ctx.store.getSessionByThread(a.threadId);
           if (existing && existing.project_id !== project.id)
-            throw new HelperError('CONFLICT', 'That Codex thread is already bound to another project.');
+            throw new HelperError('CONFLICT', 'That Antigravity thread is already bound to another project.');
           s =
             existing ??
             ctx.store.createSession({
               project_id: project.id,
               provider: ctx.providers.select().id,
               thread_id: a.threadId,
-              title: 'Adopted Codex thread',
+              title: 'Adopted Antigravity thread',
               model: null,
               reasoning_effort: null,
               sandbox_mode: null,
@@ -134,7 +134,7 @@ export function sessionTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_session_info',
+      name: 'agy_session_info',
       title: 'Session info',
       description: 'Details of one session including its most recent tasks.',
       input: { sessionId: z.string() },
@@ -158,10 +158,10 @@ export function sessionTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_session_close',
+      name: 'agy_session_close',
       title: 'Close session',
       description:
-        'Mark a session closed in the helper. The underlying Codex thread files are left untouched.',
+        'Mark a session closed in the helper. The underlying Antigravity thread files are left untouched.',
       input: { sessionId: z.string() },
       readOnly: false,
       idempotent: true,
@@ -178,10 +178,10 @@ export function sessionTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_session_history',
+      name: 'agy_session_history',
       title: 'Session history',
       description:
-        'Tasks run in a session, newest first, with summaries (not full outputs; use codex_task_result for those).',
+        'Tasks run in a session, newest first, with summaries (not full outputs; use agy_task_result for those).',
       input: {
         sessionId: z.string(),
         limit: z.number().int().min(1).max(100).optional(),

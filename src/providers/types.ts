@@ -22,7 +22,8 @@ export type ProviderEvent =
 export interface ProviderRunRequest {
   cwd: string;
   prompt: string;
-  /** Provider-native conversation id (Codex thread id) to resume. */
+  timeoutMs?: number;
+  /** Provider-native conversation id (Antigravity thread id) to resume. */
   threadId?: string;
   model?: string;
   /** Free-form on purpose: valid values come from the live model catalog, not a hard-coded list. */
@@ -43,6 +44,8 @@ export interface ProviderRunResult {
   commands: Array<{ command: string; exitCode?: number; status: string }>;
   /** File changes reported by the provider (authoritative list comes from git snapshots). */
   reportedChanges: Array<{ path: string; kind: string }>;
+  /** Non-fatal problems the caller must see, e.g. denied actions. */
+  warnings?: string[];
 }
 
 export interface ProviderCapabilities {
@@ -103,7 +106,7 @@ export function classifyFailure(message: string): { code: ErrorCode; retryable: 
     return { code: 'RATE_LIMITED', retryable: true };
   if (/not logged in|log in|login|unauthori[sz]ed|401|authentication|auth required|sign in/.test(m))
     return { code: 'AUTH_REQUIRED', retryable: false };
-  if (/enoent|not found.*codex|spawn .* enoent/.test(m))
+  if (/enoent|not found.*agy|spawn .* enoent/.test(m))
     return { code: 'PROVIDER_UNAVAILABLE', retryable: false };
   return { code: 'PROVIDER_FAILED', retryable: false };
 }

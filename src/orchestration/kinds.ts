@@ -146,7 +146,7 @@ export const KINDS: Record<string, KindSpec> = Object.fromEntries(
     rev(
       'review_diff',
       'a rigorous code reviewer reviewing a diff',
-      `Run the specified read-only git diff command yourself and review exactly those changes. ${REVIEW_RULES}`,
+      `Review exactly the changes in the Git diff supplied below; you cannot run commands. ${REVIEW_RULES}`,
     ),
     rev(
       'security_audit',

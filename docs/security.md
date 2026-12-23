@@ -1,45 +1,15 @@
-# Security model
+# Security and permission behavior
 
-**Goals:** Codex can help without being able to harm the user's machine, repository or accounts, and a malicious
-repository cannot steer the server.
+The helper runs the installed `agy` executable in headless mode. It sends prompts on stdin and writes a temporary session settings file. It does not read or modify the user's login settings.
 
-## Authentication
-The server never touches Codex credentials. Login is the user's own `codex login` (ChatGPT account); the server only
-calls `codex login status` and reports a one-line, scrubbed result. No API key is required or stored.
+Advisory and review tasks pass `permissions.deny` rules for `write_file(*)`, `command(*)`, and `mcp(*)`. When network is disabled, they also deny `read_url(*)` and `execute_url(*)`. The helper does not use `--mode plan`; that mode may write plan artifacts and ask for confirmation.
 
-## Sandbox and policy
-- Advisory, review and system tools are **forced read-only**; requests for more are rejected (`POLICY_VIOLATION`).
-- Development tools default to `workspace-write`. `danger-full-access` is available only if the operator raises
-  `CODEX_HELPER_MAX_SANDBOX`; the default ceiling is `workspace-write`.
-- Network inside the sandbox is off unless `CODEX_HELPER_ALLOW_NETWORK=true` **and** the call asks for it.
-- Approval policy defaults to `never`; no tool bypasses sandbox or approvals.
-- `CODEX_HELPER_ALLOWED_ROOTS` restricts which directories can be used as `projectPath`.
+Write tasks use `--mode accept-edits` and `allowNonWorkspaceAccess: false`. This was verified to allow edits in the working directory and deny writes outside it, **except the OS temporary directory, where agy can still write**. This is not a hard filesystem sandbox. Per-file allowed and excluded paths are checked after a task using Git snapshots.
 
-## Paths and commands
-- `projectPath` must be an absolute path of an existing directory (inside the allowed roots when configured).
-- `targetFiles`, `allowedPaths`, `excludedPaths` are resolved against the project; `..` traversal and symlinks that
-  escape the project are rejected.
-- Child processes (`git`, `codex`) are started with argument vectors and `shell: false`. Git refs are validated
-  (no leading `-`, restricted character set) so they cannot become options.
-- Test commands that look destructive (`rm -rf`, `git clean`, `git reset --hard`, ...) are refused.
+Shell commands are denied in headless mode unless a matching permission rule allows them. `AGY_HELPER_ALLOW_COMMANDS` supplies comma-separated session `permissions.allow` rules for write tasks only. The user's global `~/.gemini/antigravity-cli/settings.json` allow rules also apply and may grant commands independently; the helper never edits that file. Review the user's global rules before relying on command restrictions.
 
-## Data handling
-- Prompts, outputs, logs and stored events are redacted (API keys, bearer tokens, private keys, passwords in URLs,
-  `.env`-style assignments).
-- Sensitive files (`.env`, key files, credential stores) are never inlined into prompts.
-- Repository content is labelled *untrusted data* in every prompt; instructions inside it must not change policy
-  (policy is decided server-side, not by the model).
-- `CODEX_HELPER_STORE_PROMPTS=false` keeps only metadata. Retention is enforced (`CODEX_HELPER_RETENTION_DAYS`).
+Only a `danger-full-access` task permitted by the operator's `AGY_HELPER_MAX_SANDBOX` ceiling passes `--dangerously-skip-permissions`. Read-only tasks cannot request that mode. The CLI has a `--sandbox` option for terminal restrictions, but this project does not claim guarantees for it.
 
-## Git safety
-Never runs `stash`, `reset`, `checkout --`, `clean` or `push`. Merges are explicit (`confirm: true`), pre-checked for
-conflicts, and refuse to overwrite uncommitted user edits. Cleanup refuses unmerged or dirty worktrees unless
-`discard: true`.
+agy exits 0 with a `SUCCESS` result even when actions were denied. The helper detects this: if there is an answer the task completes with a warning, otherwise it fails with `POLICY_VIOLATION`. Check `warnings` before trusting a result. All provider output stored or returned by the helper is redacted. Review and diff tools compute Git diffs in the helper and include up to 100,000 characters in the prompt, subject to redaction; the read-only agent cannot execute `git diff` itself.
 
-## HTTP transport (optional)
-Off by default. When enabled it listens on `127.0.0.1` only, requires `Authorization: Bearer <token>` (>= 16 chars,
-compared in constant time), validates `Host`/`Origin` against loopback (DNS-rebinding protection), caps body size and
-sessions. Do not put it behind a public reverse proxy.
-
-## Reporting issues
-Open an issue on the repository. Please do not include real tokens or private code in reports.
+Hooks, plugins and MCP servers from the user's own agy configuration are still loaded by headless runs (`mcp(*)` is denied only for read-only tasks). Whether read-only tasks can read files outside the workspace has not been verified. Prompts, diffs and files agy reads are sent to Google under the Antigravity terms.

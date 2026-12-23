@@ -21,7 +21,7 @@ async function until(fn: () => boolean, ms = 8000): Promise<void> {
 }
 
 const ask = (e: TestEnv, prompt: string, extra: Record<string, unknown> = {}) =>
-  e.call('codex_ask', { projectPath: e.repo, prompt, async: true, ...extra });
+  e.call('agy_ask', { projectPath: e.repo, prompt, async: true, ...extra });
 
 describe('concurrency', () => {
   it('defaults to 2 parallel tasks and never exceeds the limit', async () => {
@@ -33,7 +33,7 @@ describe('concurrency', () => {
     const ids = (await Promise.all([1, 2, 3, 4].map((i) => ask(env, `q${i}`)))).map(
       (r) => r.taskId as string,
     );
-    const done = await env.call('codex_task_wait', { taskIds: ids, timeoutMs: 20_000 });
+    const done = await env.call('agy_task_wait', { taskIds: ids, timeoutMs: 20_000 });
     expect(done.summary).toBe('4/4 finished');
     expect(env.mock.maxConcurrent).toBe(2);
   });
@@ -44,7 +44,7 @@ describe('concurrency', () => {
       await sleep(60);
     };
     const ids = (await Promise.all([1, 2, 3].map((i) => ask(env, `q${i}`)))).map((r) => r.taskId as string);
-    await env.call('codex_task_wait', { taskIds: ids, timeoutMs: 20_000 });
+    await env.call('agy_task_wait', { taskIds: ids, timeoutMs: 20_000 });
     expect(env.mock.maxConcurrent).toBe(1);
   });
 
@@ -54,9 +54,9 @@ describe('concurrency', () => {
       await sleep(100);
     };
     const w = await Promise.all(
-      [1, 2].map((i) => env.call('codex_implement', { projectPath: env.repo, prompt: `w${i}`, async: true })),
+      [1, 2].map((i) => env.call('agy_implement', { projectPath: env.repo, prompt: `w${i}`, async: true })),
     );
-    await env.call('codex_task_wait', { taskIds: w.map((x) => x.taskId as string), timeoutMs: 20_000 });
+    await env.call('agy_task_wait', { taskIds: w.map((x) => x.taskId as string), timeoutMs: 20_000 });
     expect(env.mock.maxConcurrent).toBe(1);
   });
 
@@ -71,7 +71,7 @@ describe('concurrency', () => {
     await until(() => env.mock.calls.length === 1);
     const low = await ask(env, 'LOW', { priority: 0 });
     const high = await ask(env, 'HIGH', { priority: 9 });
-    await env.call('codex_task_wait', {
+    await env.call('agy_task_wait', {
       taskIds: [first.taskId as string, low.taskId as string, high.taskId as string],
       timeoutMs: 20_000,
     });
@@ -85,7 +85,7 @@ describe('dependencies and failure isolation', () => {
     env.mock.script = (req) => {
       if (req.prompt.includes('BROKEN')) throw new Error('nope');
     };
-    const r = await env.call('codex_parallel', {
+    const r = await env.call('agy_parallel', {
       projectPath: env.repo,
       wait: true,
       tasks: [
@@ -111,11 +111,11 @@ describe('dependencies and failure isolation', () => {
     const blocker = await ask(env, 'blocker');
     const a = await ask(env, 'a', { dependencies: [blocker.taskId] });
     const b = await ask(env, 'b', { dependencies: [a.taskId] });
-    const cyc = await env.call('codex_task_dependencies', { taskId: a.taskId, add: [b.taskId] });
+    const cyc = await env.call('agy_task_dependencies', { taskId: a.taskId, add: [b.taskId] });
     expect(cyc.errors[0]?.code).toBe('CONFLICT');
-    const info = await env.call('codex_task_dependencies', { taskId: b.taskId });
+    const info = await env.call('agy_task_dependencies', { taskId: b.taskId });
     expect((info.data as { dependsOn: unknown[] }).dependsOn).toHaveLength(1);
-    const bad = await env.call('codex_parallel', {
+    const bad = await env.call('agy_parallel', {
       projectPath: env.repo,
       tasks: [{ kind: 'ask', prompt: 'x', dependsOn: ['ghost'] }],
     });
@@ -132,10 +132,10 @@ describe('cancellation and timeouts', () => {
     const running = await ask(env, 'long');
     await until(() => env.mock.calls.length === 1);
     const queued = await ask(env, 'queued behind');
-    expect((await env.call('codex_task_status', { taskId: queued.taskId })).status).toBe('queued');
-    await env.call('codex_task_cancel', { taskId: queued.taskId });
-    await env.call('codex_task_cancel', { taskId: running.taskId });
-    const done = await env.call('codex_task_wait', {
+    expect((await env.call('agy_task_status', { taskId: queued.taskId })).status).toBe('queued');
+    await env.call('agy_task_cancel', { taskId: queued.taskId });
+    await env.call('agy_task_cancel', { taskId: running.taskId });
+    const done = await env.call('agy_task_wait', {
       taskIds: [running.taskId as string, queued.taskId as string],
       timeoutMs: 10_000,
     });
@@ -150,7 +150,7 @@ describe('cancellation and timeouts', () => {
     env.mock.script = async () => {
       await sleep(10_000);
     };
-    const r = await env.call('codex_ask', { projectPath: env.repo, prompt: 'slow', timeout: 1000 });
+    const r = await env.call('agy_ask', { projectPath: env.repo, prompt: 'slow', timeout: 1000 });
     expect(r.status).toBe('timed_out');
     expect(r.errors[0]?.code).toBe('TIMEOUT');
   });
@@ -163,7 +163,7 @@ describe('retry and rate limits', () => {
       if (call < 3) throw new ProviderError('PROVIDER_FAILED', 'flaky', { started: true, retryable: true });
       return { finalResponse: 'finally' };
     };
-    const r = await env.call('codex_ask', { projectPath: env.repo, prompt: 'x', maxRetries: 2 });
+    const r = await env.call('agy_ask', { projectPath: env.repo, prompt: 'x', maxRetries: 2 });
     expect(r.status).toBe('completed');
     expect(env.app.ctx.store.getTask(r.taskId as string)?.retry_count).toBe(2);
     expect(env.mock.calls).toHaveLength(3);
@@ -175,10 +175,10 @@ describe('retry and rate limits', () => {
       writeFileSync(join(req.cwd, 'src/z.ts'), 'x\n');
       throw new ProviderError('PROVIDER_FAILED', 'flaky after writing', { started: true, retryable: true });
     };
-    const r = await env.call('codex_implement', { projectPath: env.repo, prompt: 'x', maxRetries: 3 });
+    const r = await env.call('agy_implement', { projectPath: env.repo, prompt: 'x', maxRetries: 3 });
     expect(r.status).toBe('failed');
     expect(env.mock.calls).toHaveLength(1);
-    const retry = await env.call('codex_task_retry', { taskId: r.taskId });
+    const retry = await env.call('agy_task_retry', { taskId: r.taskId });
     expect(retry.errors[0]?.code).toBe('CONFLICT');
   });
 
@@ -191,15 +191,15 @@ describe('retry and rate limits', () => {
           retryable: true,
         });
     };
-    const first = await env.call('codex_ask', { projectPath: env.repo, prompt: 'limit me' });
+    const first = await env.call('agy_ask', { projectPath: env.repo, prompt: 'limit me' });
     expect(first.errors[0]?.code).toBe('RATE_LIMITED');
     const next = await ask(env, 'queued during cooldown');
     await sleep(250);
     expect(env.mock.calls).toHaveLength(1);
     expect(env.app.ctx.store.getTask(next.taskId as string)?.status).toBe('queued');
-    const usage = await env.call('codex_usage');
+    const usage = await env.call('agy_usage');
     expect((usage.data as { rateLimitCooldownMs: number }).rateLimitCooldownMs).toBeGreaterThan(0);
-    await env.call('codex_task_wait', { taskId: next.taskId, timeoutMs: 8000 });
+    await env.call('agy_task_wait', { taskId: next.taskId, timeoutMs: 8000 });
     expect(env.mock.calls).toHaveLength(2);
     expect(env.app.ctx.store.getTask(next.taskId as string)?.status).toBe('completed');
   });
@@ -218,7 +218,7 @@ describe('duplicates, manual retry and recovery', () => {
     expect(b.taskId).toBe(a.taskId);
     expect(c.taskId).toBe(a.taskId);
     expect(c.warnings.join(' ')).toContain('Duplicate of active task');
-    await env.call('codex_task_wait', { taskId: a.taskId, timeoutMs: 10_000 });
+    await env.call('agy_task_wait', { taskId: a.taskId, timeoutMs: 10_000 });
     expect(env.mock.calls).toHaveLength(1);
   });
 
@@ -227,10 +227,10 @@ describe('duplicates, manual retry and recovery', () => {
     env.mock.script = (_r, call) => {
       if (call === 1) throw new Error('first fails');
     };
-    const r = await env.call('codex_ask', { projectPath: env.repo, prompt: 'x' });
+    const r = await env.call('agy_ask', { projectPath: env.repo, prompt: 'x' });
     expect(r.status).toBe('failed');
-    await env.call('codex_task_retry', { taskId: r.taskId });
-    const done = await env.call('codex_task_wait', { taskId: r.taskId, timeoutMs: 5000 });
+    await env.call('agy_task_retry', { taskId: r.taskId });
+    const done = await env.call('agy_task_wait', { taskId: r.taskId, timeoutMs: 5000 });
     expect(done.status).toBe('completed');
   });
 
@@ -241,7 +241,7 @@ describe('duplicates, manual retry and recovery', () => {
     const base = {
       project_id: project.id,
       session_id: null,
-      provider: 'codex-sdk' as const,
+      provider: 'agy-cli' as const,
       model: null,
       reasoning_effort: null,
       kind: 'ask',
@@ -279,7 +279,7 @@ describe('duplicates, manual retry and recovery', () => {
       await until(() => second.ctx.store.getTask('orphan-queued')?.status === 'completed');
       expect(second.ctx.store.getTask('orphan-running')?.status).toBe('interrupted');
       expect(second.ctx.store.getTask('orphan-noprompt')?.status).toBe('interrupted');
-      const list = await env.call('codex_task_list', { status: ['interrupted'] });
+      const list = await env.call('agy_task_list', { status: ['interrupted'] });
       expect((list.data as { total: number }).total).toBe(2);
     } finally {
       await second.close();
@@ -289,17 +289,17 @@ describe('duplicates, manual retry and recovery', () => {
   it('paginates large outputs and logs', async () => {
     env = await makeEnv();
     env.mock.script = () => ({ finalResponse: 'x'.repeat(20_000) });
-    const r = await env.call('codex_ask', { projectPath: env.repo, prompt: 'big' });
+    const r = await env.call('agy_ask', { projectPath: env.repo, prompt: 'big' });
     expect(r.outputTruncated).toBe(true);
     expect(r.output?.length).toBe(8000);
-    const page2 = await env.call('codex_task_result', {
+    const page2 = await env.call('agy_task_result', {
       taskId: r.taskId,
       offset: r.nextOffset as number,
       limit: 20_000,
     });
     expect(page2.output?.length).toBe(12_000);
     expect(page2.nextOffset).toBeNull();
-    const logs = await env.call('codex_task_logs', { taskId: r.taskId, limit: 2 });
+    const logs = await env.call('agy_task_logs', { taskId: r.taskId, limit: 2 });
     expect((logs.data as { events: unknown[] }).events).toHaveLength(2);
   });
 });

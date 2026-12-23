@@ -44,7 +44,7 @@ export type TestResult = z.infer<typeof testResultSchema>;
 
 /** Parameters shared by (almost) every task-creating tool. */
 export const commonTaskShape = {
-  projectPath: z.string().min(1).describe('Absolute path of the project directory Codex works in.'),
+  projectPath: z.string().min(1).describe('Absolute path of the project directory Antigravity works in.'),
   context: z
     .string()
     .max(60_000)
@@ -56,17 +56,17 @@ export const commonTaskShape = {
     .array(z.string().min(1))
     .max(200)
     .optional()
-    .describe('Project-relative files Codex should focus on. Codex reads them itself.'),
+    .describe('Project-relative files Antigravity should focus on. Antigravity reads them itself.'),
   allowedPaths: z
     .array(z.string().min(1))
     .max(100)
     .optional()
-    .describe('For write tasks: the only paths Codex may modify. Violations are reported.'),
+    .describe('For write tasks: the only paths Antigravity may modify. Violations are reported.'),
   excludedPaths: z
     .array(z.string().min(1))
     .max(100)
     .optional()
-    .describe('Paths Codex must not modify or read.'),
+    .describe('Paths Antigravity must not modify or read.'),
   instructions: z
     .string()
     .max(20_000)
@@ -77,16 +77,16 @@ export const commonTaskShape = {
     .max(50)
     .optional()
     .describe('Concrete, checkable conditions for the task to count as done.'),
-  model: z.string().min(1).optional().describe('Model name; discover valid values with codex_list_models.'),
+  model: z.string().min(1).optional().describe('Model name; discover valid values with agy_list_models.'),
   reasoningEffort: z
     .string()
     .min(1)
     .optional()
-    .describe('Reasoning effort; discover valid values per model with codex_list_models.'),
+    .describe('Reasoning effort; discover valid values per model with agy_list_models.'),
   sessionId: z
     .string()
     .optional()
-    .describe('Resume an existing Codex session created by codex_session_create or a previous call.'),
+    .describe('Resume an existing Antigravity session created by agy_session_create or a previous call.'),
   sandboxMode: sandboxModeSchema
     .optional()
     .describe('Can only tighten the tool default; never exceeds the server limit.'),
@@ -99,7 +99,7 @@ export const commonTaskShape = {
   async: z
     .boolean()
     .optional()
-    .describe('true: return a taskId immediately; poll with codex_task_status / codex_task_wait.'),
+    .describe('true: return a taskId immediately; poll with agy_task_status / agy_task_wait.'),
   maxRetries: z
     .number()
     .int()
@@ -123,7 +123,7 @@ export const commonTaskShape = {
   worktreeId: z
     .string()
     .optional()
-    .describe('Run inside an existing worktree created with codex_worktree_create.'),
+    .describe('Run inside an existing worktree created with agy_worktree_create.'),
   requireCleanTree: z
     .boolean()
     .optional()
@@ -132,7 +132,7 @@ export const commonTaskShape = {
     .array(z.string())
     .max(5)
     .optional()
-    .describe('Earlier task IDs whose summaries/results are handed to Codex as context.'),
+    .describe('Earlier task IDs whose summaries/results are handed to Antigravity as context.'),
 } as const;
 
 export const commonTaskSchema = z.object(commonTaskShape);

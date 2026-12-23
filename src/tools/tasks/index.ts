@@ -34,7 +34,7 @@ const taskBrief = (t: TaskRow): Record<string, unknown> => ({
   error: t.error_summary,
 });
 
-/** Shape of one item in codex_parallel / codex_batch. */
+/** Shape of one item in agy_parallel / agy_batch. */
 const itemShape = {
   label: z.string().min(1).max(60).optional().describe('Name used by other items in dependsOn.'),
   kind: kindEnum,
@@ -81,81 +81,81 @@ export function recommendMode(a: {
   codeToReview?: boolean;
   delegable?: boolean;
   needsPrivateContext?: boolean;
-}): { mode: string; useCodex: boolean; rationale: string; suggestedTools: string[] } {
+}): { mode: string; useAntigravity: boolean; rationale: string; suggestedTools: string[] } {
   if (a.needsPrivateContext)
     return {
       mode: 'auto',
-      useCodex: false,
+      useAntigravity: false,
       rationale:
-        'Depends on private conversation context that cannot be summarised briefly: do it directly, then consider a Codex review.',
-      suggestedTools: ['codex_review'],
+        'Depends on private conversation context that cannot be summarised briefly: do it directly, then consider a Antigravity review.',
+      suggestedTools: ['agy_review'],
     };
   if (a.trivial)
     return {
       mode: 'developer',
-      useCodex: true,
+      useAntigravity: true,
       rationale:
-        "Routine task: delegate it to Codex to save Claude's own usage, then verify changedFiles and testResults.",
-      suggestedTools: ['codex_fix', 'codex_implement', 'codex_generate_tests', 'codex_document'],
+        "Routine task: delegate it to Antigravity to save Claude's own usage, then verify changedFiles and testResults.",
+      suggestedTools: ['agy_fix', 'agy_implement', 'agy_generate_tests', 'agy_document'],
     };
   if (a.independentModules)
     return {
       mode: 'collaborative',
-      useCodex: true,
-      rationale: 'Independent modules can be built in parallel; give Codex its own worktree.',
-      suggestedTools: ['codex_parallel', 'codex_worktree_create', 'codex_worktree_review'],
+      useAntigravity: true,
+      rationale: 'Independent modules can be built in parallel; give Antigravity its own worktree.',
+      suggestedTools: ['agy_parallel', 'agy_worktree_create', 'agy_worktree_review'],
     };
   if (a.hardBug)
     return {
       mode: 'debug',
-      useCodex: true,
+      useAntigravity: true,
       rationale: 'A stuck bug benefits from a second developer with fresh context.',
-      suggestedTools: ['codex_debug', 'codex_verify_fix'],
+      suggestedTools: ['agy_debug', 'agy_verify_fix'],
     };
   if (a.designDecision && a.needsSecondOpinion)
     return {
       mode: 'debate',
-      useCodex: true,
+      useAntigravity: true,
       rationale: 'Contested design decision: compare independent solutions on explicit criteria.',
-      suggestedTools: ['codex_architecture', 'codex_compare_solutions'],
+      suggestedTools: ['agy_architecture', 'agy_compare_solutions'],
     };
   if (a.designDecision)
     return {
       mode: 'advisor',
-      useCodex: true,
+      useAntigravity: true,
       rationale: 'Design decision: get advice before building.',
-      suggestedTools: ['codex_architecture', 'codex_second_opinion'],
+      suggestedTools: ['agy_architecture', 'agy_second_opinion'],
     };
   if (a.criticalChange || a.codeToReview)
     return {
       mode: 'reviewer',
-      useCodex: true,
+      useAntigravity: true,
       rationale: 'Critical changes deserve an independent review before acceptance.',
-      suggestedTools: ['codex_review', 'codex_security_audit', 'codex_review_loop'],
+      suggestedTools: ['agy_review', 'agy_security_audit', 'agy_review_loop'],
     };
   if (a.delegable)
     return {
       mode: 'developer',
-      useCodex: true,
+      useAntigravity: true,
       rationale: 'Self-contained task that can be delegated with clear acceptance criteria.',
-      suggestedTools: ['codex_implement', 'codex_review_loop'],
+      suggestedTools: ['agy_implement', 'agy_review_loop'],
     };
   return {
     mode: 'developer',
-    useCodex: true,
+    useAntigravity: true,
     rationale:
-      "No special signal: default to delegating the work to Codex to save Claude's own usage, and verify the result.",
-    suggestedTools: ['codex_implement', 'codex_fix'],
+      "No special signal: default to delegating the work to Antigravity to save Claude's own usage, and verify the result.",
+    suggestedTools: ['agy_implement', 'agy_fix'],
   };
 }
 
 export function taskTools(): ToolDef[] {
   return [
     defineTool({
-      name: 'codex_delegate',
+      name: 'agy_delegate',
       title: 'Delegate a task',
       description:
-        'Generic delegation: run any Codex task kind. Asynchronous by default: returns a taskId immediately so Claude can keep working; poll with codex_task_status or block with codex_task_wait. Prefer this for independent, well-specified work.',
+        'Generic delegation: run any Antigravity task kind. Asynchronous by default: returns a taskId immediately so Claude can keep working; poll with agy_task_status or block with agy_task_wait. Prefer this for independent, well-specified work.',
       input: { kind: kindEnum, prompt: z.string().min(1).max(30_000), ...commonTaskShape },
       readOnly: false,
       handler: (a, ctx) => {
@@ -164,10 +164,10 @@ export function taskTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_parallel',
+      name: 'agy_parallel',
       title: 'Run tasks in parallel',
       description:
-        'Submit several Codex tasks at once (e.g. component + API + tests + security review). They run concurrently up to the configured limit; tasks that write to the same workspace are serialized automatically, and dependsOn orders them. Returns task IDs; optionally waits.',
+        'Submit several Antigravity tasks at once (e.g. component + API + tests + security review). They run concurrently up to the configured limit; tasks that write to the same workspace are serialized automatically, and dependsOn orders them. Returns task IDs; optionally waits.',
       input: {
         projectPath: z.string().min(1),
         tasks: z.array(z.object(itemShape)).min(1).max(20),
@@ -178,10 +178,10 @@ export function taskTools(): ToolDef[] {
       handler: async (a, ctx) => submitMany(ctx, a.projectPath, a.tasks, a.wait, a.waitTimeoutMs),
     }),
     defineTool({
-      name: 'codex_batch',
+      name: 'agy_batch',
       title: 'Run a batch of similar tasks',
       description:
-        'Run one task kind over many prompts (e.g. review each module, explain each file). All items are queued; results via codex_task_result.',
+        'Run one task kind over many prompts (e.g. review each module, explain each file). All items are queued; results via agy_task_result.',
       input: {
         projectPath: z.string().min(1),
         kind: kindEnum,
@@ -212,7 +212,7 @@ export function taskTools(): ToolDef[] {
         ),
     }),
     defineTool({
-      name: 'codex_task_status',
+      name: 'agy_task_status',
       title: 'Task status',
       description: 'Compact status of a task: state, retry count, recent events. Cheap to poll.',
       input: { taskId: z.string() },
@@ -232,7 +232,7 @@ export function taskTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_task_result',
+      name: 'agy_task_result',
       title: 'Task result',
       description:
         'Full structured result of a task (changed files, findings, test results) with paged output. Large outputs are returned in pages; pass nextOffset to continue.',
@@ -241,7 +241,7 @@ export function taskTools(): ToolDef[] {
       handler: (a, ctx) => ctx.tasks.respond(a.taskId, { offset: a.offset, limit: a.limit }),
     }),
     defineTool({
-      name: 'codex_task_logs',
+      name: 'agy_task_logs',
       title: 'Task logs',
       description: 'Event log of a task (commands run, file changes, messages), paginated by afterId.',
       input: {
@@ -257,10 +257,10 @@ export function taskTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_task_cancel',
+      name: 'agy_task_cancel',
       title: 'Cancel task',
       description:
-        'Cancel a queued or running task (the Codex process is terminated). Files already changed are left as they are for inspection.',
+        'Cancel a queued or running task (the Antigravity process is terminated). Files already changed are left as they are for inspection.',
       input: { taskId: z.string() },
       readOnly: false,
       destructive: false,
@@ -268,7 +268,7 @@ export function taskTools(): ToolDef[] {
       handler: (a, ctx) => ctx.tasks.cancel(a.taskId),
     }),
     defineTool({
-      name: 'codex_task_retry',
+      name: 'agy_task_retry',
       title: 'Retry task',
       description:
         'Re-run a failed, cancelled, timed-out or interrupted task. Refused when the task already modified files unless acceptRework=true, to avoid changing the same files twice.',
@@ -277,7 +277,7 @@ export function taskTools(): ToolDef[] {
       handler: (a, ctx) => ctx.tasks.retry(a.taskId, { acceptRework: a.acceptRework }),
     }),
     defineTool({
-      name: 'codex_task_list',
+      name: 'agy_task_list',
       title: 'List tasks',
       description: 'List tasks (persisted across restarts), newest first.',
       input: {
@@ -301,7 +301,7 @@ export function taskTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_task_wait',
+      name: 'agy_task_wait',
       title: 'Wait for tasks',
       description:
         'Block until a task (or all/any of several) finishes, up to timeoutMs, then return its result. Use after async delegation when Claude has nothing else to do.',
@@ -342,7 +342,7 @@ export function taskTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_task_dependencies',
+      name: 'agy_task_dependencies',
       title: 'Task dependencies',
       description:
         'Show what a task depends on and what depends on it; optionally add dependencies to a task that has not started (cycles are rejected).',
@@ -375,10 +375,10 @@ export function taskTools(): ToolDef[] {
       },
     }),
     defineTool({
-      name: 'codex_review_loop',
+      name: 'agy_review_loop',
       title: 'Implement, test and review loop',
       description:
-        'Automatic workflow: Codex implements the task, tests run, independent Codex reviews check it, and blocking findings are sent back for fixes. Hard-capped iterations (server default 3; cannot be raised by input). Never commits or merges; ends with a report that Claude must verify. Asynchronous by default.',
+        'Automatic workflow: Antigravity implements the task, tests run, independent Antigravity reviews check it, and blocking findings are sent back for fixes. Hard-capped iterations (server default 3; cannot be raised by input). Never commits or merges; ends with a report that Claude must verify. Asynchronous by default.',
       input: {
         projectPath: z.string().min(1),
         prompt: z.string().min(1).max(30_000),
@@ -415,10 +415,10 @@ export function taskTools(): ToolDef[] {
       handler: (a, ctx) => ctx.reviewLoop.start(a),
     }),
     defineTool({
-      name: 'codex_recommend_mode',
+      name: 'agy_recommend_mode',
       title: 'Recommend working mode',
       description:
-        'Auto mode helper: from a few facts about the task, recommend whether to involve Codex and in which mode. Deterministic rules, no model call.',
+        'Auto mode helper: from a few facts about the task, recommend whether to involve Antigravity and in which mode. Deterministic rules, no model call.',
       input: {
         trivial: z.boolean().optional(),
         hardBug: z.boolean().optional(),
@@ -436,7 +436,7 @@ export function taskTools(): ToolDef[] {
       readOnly: true,
       handler: (a) => {
         const r = recommendMode(a);
-        return emptyResponse(`${r.useCodex ? 'Use Codex' : 'Skip Codex'}: ${r.mode}. ${r.rationale}`, {
+        return emptyResponse(`${r.useAntigravity ? 'Use Antigravity' : 'Skip Antigravity'}: ${r.mode}. ${r.rationale}`, {
           data: r,
         });
       },

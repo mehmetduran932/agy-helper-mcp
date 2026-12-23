@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installs codex-helper-mcp and registers it with Claude Code.
-#   ./scripts/install.sh [--scope user|local|project] [--name codex-agent] [--skip-build]
+# Installs agy-helper-mcp and registers it with Claude Code.
+#   ./scripts/install.sh [--scope user|local|project] [--name agy-agent] [--skip-build]
 #                        [--env KEY=VALUE]... [--force] [--dry-run]
 set -euo pipefail
 
 SCOPE="user"
-NAME="codex-agent"
+NAME="agy-agent"
 SKIP_BUILD=0
 FORCE=0
 DRY_RUN=0
@@ -83,7 +83,7 @@ run claude mcp add --scope "$SCOPE" ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} --transport 
 cat <<MSG
 
 Done. Next steps:
-  1. Log in to Codex once with your ChatGPT account:  codex login
+  1. Sign in using the agy CLI before delegating tasks.
   2. Check everything:                                 ./scripts/doctor.sh
   3. In Claude Code, run /mcp and look for '$NAME'.
 MSG

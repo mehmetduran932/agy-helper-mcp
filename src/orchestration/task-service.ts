@@ -5,7 +5,7 @@ import type { SessionRow, TaskRow, WorktreeRow } from '../database/types.js';
 import { TERMINAL_STATUSES } from '../database/types.js';
 import { diffSnapshots, isGitRepo, snapshotTree, status } from '../git/index.js';
 import type { Logger } from '../logger/index.js';
-import type { AgentProvider, ProviderEvent, ProviderRunResult } from '../providers/types.js';
+import type { ProviderEvent, ProviderRunResult } from '../providers/types.js';
 import { ProviderError } from '../providers/types.js';
 import type { ProviderRegistry } from '../providers/registry.js';
 import type { WorkspaceService } from '../workspace/index.js';
@@ -135,7 +135,7 @@ export class TaskService {
       }
       if (dirty) {
         warnings.push(
-          `Workspace had ${dirty} uncommitted change(s) before this task. Codex is told not to discard them; changedFiles only lists files this task touched.`,
+          `Workspace had ${dirty} uncommitted change(s) before this task. Antigravity is told not to discard them; changedFiles only lists files this task touched.`,
         );
       }
     }
@@ -278,7 +278,7 @@ export class TaskService {
     return res;
   }
 
-  /** Compact, redacted results of earlier tasks, so Codex continues with shared context instead of a re-explanation. */
+  /** Compact, redacted results of earlier tasks, so Antigravity continues with shared context instead of a re-explanation. */
   private previousResultSections(ids?: string[]): Array<{ title: string; body: string }> {
     const out: Array<{ title: string; body: string }> = [];
     for (const id of (ids ?? []).slice(0, 5)) {
@@ -324,7 +324,7 @@ export class TaskService {
     if (t.status === 'running' || t.status === 'queued' || t.status === 'blocked') {
       res.data = {
         ...(res.data as object | undefined),
-        note: 'Not finished yet. Call codex_task_wait or codex_task_status with this taskId.',
+        note: 'Not finished yet. Call agy_task_wait or agy_task_status with this taskId.',
       };
     }
     return res;
@@ -362,7 +362,7 @@ export class TaskService {
     const t = this.store.getTask(id);
     if (!t) return errorResponse('NOT_FOUND', `Unknown task: ${id}`);
     if (t.kind === 'review_loop')
-      return errorResponse('CONFLICT', 'Review loops cannot be retried; start a new codex_review_loop.');
+      return errorResponse('CONFLICT', 'Review loops cannot be retried; start a new agy_review_loop.');
     if (!TERMINAL_STATUSES.includes(t.status) || t.status === 'completed') {
       return errorResponse(
         'CONFLICT',
@@ -432,40 +432,17 @@ export class TaskService {
       approval: params.approval,
       networkAccess: params.network,
       outputSchema: outputSchema as Record<string, unknown> | undefined,
+      timeoutMs: task.timeout_ms,
       signal,
       onEvent: (e: ProviderEvent) => this.recordEvent(task.id, e),
     };
 
-    let provider: AgentProvider = this.providers.get(task.provider);
+    const provider = this.providers.get(task.provider);
     let result: ProviderRunResult | undefined;
     let failure: ProviderError | undefined;
     const warnings: string[] = [];
     try {
-      try {
-        result = await provider.run(req);
-      } catch (err) {
-        // Failover is only safe when the first provider never started: otherwise the work could run twice.
-        if (err instanceof ProviderError && !err.started && err.code === 'PROVIDER_UNAVAILABLE') {
-          const alt = this.providers.fallbackFor(provider.id);
-          if (alt) {
-            try {
-              alt.validate(req);
-              this.store.addEvent(task.id, 'provider_failover', {
-                from: provider.id,
-                to: alt.id,
-                reason: err.message,
-              });
-              warnings.push(
-                `Provider ${provider.id} was unavailable (${firstLine(err.message)}); ran on ${alt.id} instead.`,
-              );
-              provider = alt;
-              result = await alt.run(req);
-            } catch (err2) {
-              throw err2 instanceof HelperError ? err : err2;
-            }
-          } else throw err;
-        } else throw err;
-      }
+      result = await provider.run(req);
     } catch (err) {
       if (err instanceof ProviderError) failure = err;
       else {
@@ -500,6 +477,7 @@ export class TaskService {
         ...(task.model ? { model: task.model } : {}),
       });
     }
+    warnings.push(...(res.warnings ?? []));
     return this.finishRun(task, params, spec.output, res, changed, warnings);
   }
 
@@ -540,7 +518,7 @@ export class TaskService {
         return {
           status: 'failed',
           errorCode: 'INVALID_OUTPUT',
-          errorSummary: `Codex returned review output that is not valid findings JSON: ${toErrorMessage(err).slice(0, 300)}`,
+          errorSummary: `Antigravity returned review output that is not valid findings JSON: ${toErrorMessage(err).slice(0, 300)}`,
           retryable: true,
           changedFiles: changed,
         };
@@ -553,12 +531,12 @@ export class TaskService {
             (c) => c.command.includes(r.command) || r.command.includes(c.command),
           );
           if (!ran) {
-            warnings.push(`Reported test command was never executed by Codex: ${r.command}`);
+            warnings.push(`Reported test command was never executed by Antigravity: ${r.command}`);
             return { ...r, passed: false, summary: `UNVERIFIED (command not observed). ${r.summary}` };
           }
           const real = ran.exitCode;
           if (real !== undefined && r.passed !== (real === 0)) {
-            warnings.push(`Codex claimed passed=${r.passed} but exit code was ${real}: ${r.command}`);
+            warnings.push(`Antigravity claimed passed=${r.passed} but exit code was ${real}: ${r.command}`);
             return { ...r, exitCode: real, passed: real === 0 };
           }
           return { ...r, exitCode: real ?? r.exitCode };
