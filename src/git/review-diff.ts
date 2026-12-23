@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { redactString } from '../security/redact.js';
-import { git, status } from './index.js';
+import { git, isGitRepo, status } from './index.js';
 
 const MAX_DIFF = 100_000;
 const MAX_UNTRACKED_FILE = 10_000;
@@ -11,8 +11,10 @@ const MAX_UNTRACKED_FILE = 10_000;
  * committed changes since `base` (if given), uncommitted changes and untracked files.
  */
 export async function collectDiff(cwd: string, base?: string): Promise<string> {
+  if (!(await isGitRepo(cwd))) return '';
   const committed = base ? await git(cwd, ['diff', '--no-color', `${base}...HEAD`]) : '';
-  const dirty = await git(cwd, ['diff', '--no-color', 'HEAD']);
+  // A repository without commits has no HEAD; its files then show up as staged or untracked.
+  const dirty = await git(cwd, ['diff', '--no-color', 'HEAD'], { allowFail: true });
   const untracked: string[] = [];
   for (const entry of await status(cwd)) {
     if (entry.index !== '?' || entry.worktree !== '?') continue;

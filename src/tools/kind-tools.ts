@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { collectDiff } from '../git/review-diff.js';
+import { redactString } from '../security/redact.js';
 import { resolveProjectPath } from '../security/paths.js';
 import { isDestructiveCommand } from '../security/policy.js';
 import { commonTaskShape } from '../schemas/common.js';
@@ -332,7 +333,15 @@ export function buildKindTools(): ToolDef[] {
         if (spec.kind === 'review_diff' || (spec.kind === 'review' && (!Array.isArray(a['targetFiles']) || a['targetFiles'].length === 0))) {
           const cwd = resolveProjectPath(String(a['projectPath']), ctx.config);
           const base = str(a['base']);
-          sections.push({ title: 'Git diff supplied by helper', body: await collectDiff(cwd, base) });
+          const worktreeId = str(a['worktreeId']);
+          // The reviewer runs inside the worktree, so its diff must come from there too.
+          const diff = worktreeId
+            ? redactString((await ctx.workspace.diff(worktreeId, 'patch')).slice(0, 100_000))
+            : await collectDiff(cwd, base);
+          sections.push({
+            title: 'Git diff supplied by helper',
+            body: diff.trim() || '(No changes found. Say so; do not report this as a passed review of any code.)',
+          });
         }
         return ctx.tasks.submit({
           kind: spec.kind,

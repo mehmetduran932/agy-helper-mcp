@@ -162,6 +162,19 @@ describe('diff, review, conflicts and merge', () => {
     expect(env.mock.calls[0]?.prompt).toContain('+export const a = 2;'); // the diff is supplied, not run by the reviewer
   });
 
+  it('gives agy_review and agy_review_diff the diff of the worktree they run in', async () => {
+    env = await makeEnv();
+    const wt = await create();
+    writeFileSync(join(wt.path, 'src/only-here.ts'), 'export const onlyInWorktree = 1;\n');
+    env.mock.script = () => ({
+      finalResponse: JSON.stringify({ summary: 'ok', verdict: 'pass', findings: [] }),
+    });
+    for (const tool of ['agy_review', 'agy_review_diff'])
+      await env.call(tool, { projectPath: env.repo, worktreeId: wt.worktreeId });
+    expect(env.mock.calls).toHaveLength(2);
+    for (const call of env.mock.calls) expect(call.prompt).toContain('onlyInWorktree');
+  });
+
   it('merges a clean worktree staged-but-uncommitted by default and never pushes', async () => {
     env = await makeEnv();
     const wt = await create();

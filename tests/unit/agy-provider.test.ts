@@ -26,7 +26,9 @@ describe('agy provider', () => {
       const captured = JSON.parse(readFileSync(capture, 'utf8')) as { args: string[]; input: string; settings: { allowNonWorkspaceAccess: boolean } };
       expect(captured.args).toContain('-p=');
       expect(captured.args).toContain('accept-edits');
-      expect(captured.input).toBe('{"event":"user","message":{"content":"hello"}}\n');
+      const frame = JSON.parse(captured.input) as { event: string; message: { content: string } };
+      expect(frame.event).toBe('user');
+      expect(frame.message.content).toMatch(/Do not run any shell command[\s\S]*hello$/);
       expect(captured.settings.allowNonWorkspaceAccess).toBe(false);
       expect(result.threadId).toBeTruthy();
       expect(result.reportedChanges.length).toBeGreaterThan(0);

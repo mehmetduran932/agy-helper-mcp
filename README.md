@@ -19,7 +19,7 @@ The server registers as `agy-agent`; all tools use the `agy_` prefix. It stores 
 
 The only provider is `agy-cli`. Prompts are delivered as stream JSON on stdin, and the helper parses streamed results, tool calls, usage, denied actions, and conversation IDs. Sessions resume with `--conversation`. Structured review output uses a temporary JSON schema file.
 
-**Note:** headless agy denies shell commands, so `agy_run_tests`, `testCommands` in the review loop and any build step only work after you allow them, e.g. `AGY_HELPER_ALLOW_COMMANDS="command(npm test),command(npm run build)"`.
+**Note:** headless agy denies shell commands, so `agy_run_tests`, `testCommands` in the review loop and any build step only work after you allow them, e.g. `AGY_HELPER_ALLOW_COMMANDS="command(npm test),command(npm run build)"`. The helper tells the model which commands are allowed, because one denied call can end a run with no answer.
 
 Advisory and review tasks use read-only session deny rules. Write tasks use `accept-edits` with workspace access limited by agy settings. See [security](docs/security.md) for the verified behavior and its limits. The helper computes diffs before asking agy to review them.
 

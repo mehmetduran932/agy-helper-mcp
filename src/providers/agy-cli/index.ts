@@ -30,6 +30,19 @@ export function buildAgyArgs(req: ProviderRunRequest, settingsFile: string, sche
   return args;
 }
 
+/**
+ * In headless mode one denied tool call can end the whole turn with no answer, so the model is told
+ * up front what it may run.
+ */
+export function commandNotice(req: ProviderRunRequest, allowCommands: string[]): string {
+  if (req.sandbox === 'danger-full-access') return '';
+  const allowed = req.sandbox === 'read-only' ? [] : allowCommands;
+  const rule = allowed.length
+    ? `The only permitted shell commands are those matching these rules, run exactly as written, without pipes or extra arguments: ${allowed.join(', ')}.`
+    : 'Do not run any shell command.';
+  return `[Execution limits] ${rule} Any other command is denied and can end your run with no answer. Explore with the file listing, search and read tools instead.\n\n`;
+}
+
 function killTree(pid: number | undefined): void {
   if (!pid) return;
   try {
@@ -42,7 +55,7 @@ export class AgyCLIProvider implements AgentProvider {
   readonly id = 'agy-cli' as const;
   readonly experimental = false;
   constructor(private readonly bin: AgyBinary, private readonly allowCommands: string[] = []) {}
-  capabilities(): ProviderCapabilities { return { id: this.id, experimental: false, streaming: true, resume: true, outputSchema: true, approvalPolicies: ['never'], networkControl: true, additionalDirs: false, cancellation: true }; }
+  capabilities(): ProviderCapabilities { return { id: this.id, experimental: false, streaming: true, resume: true, outputSchema: true, approvalPolicies: ['never'], networkControl: false, additionalDirs: false, cancellation: true }; }
   async probe(): Promise<ProviderProbe> {
     try { return { available: true, version: await agyVersion(this.bin), binary: this.bin.command }; }
     catch (err) { return { available: false, reason: String(err) }; }
@@ -104,8 +117,11 @@ export class AgyCLIProvider implements AgentProvider {
           if (r.finished_reason === 'print_timeout') failure = 'print_timeout';
         }
       };
-      child.stdout.on('data', (c: Buffer) => { buf += c.toString(); let i: number; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } });
-      child.stderr.on('data', (c: Buffer) => { stderr = (stderr + c.toString()).slice(-65536); });
+      // Decode as a stream: a multi-byte character may be split across chunks.
+      child.stdout.setEncoding('utf8');
+      child.stderr.setEncoding('utf8');
+      child.stdout.on('data', (c: string) => { buf += c; let i: number; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } });
+      child.stderr.on('data', (c: string) => { stderr = (stderr + c).slice(-65536); });
       child.on('error', (err) => reject(new ProviderError('PROVIDER_UNAVAILABLE', `Cannot spawn agy: ${err.message}`, { started: false })));
       child.on('close', (code) => {
         req.signal.removeEventListener('abort', onAbort);
@@ -122,7 +138,7 @@ export class AgyCLIProvider implements AgentProvider {
         resolve({ threadId, finalResponse: response, usage, commands, reportedChanges, warnings });
       });
       child.stdin.on('error', () => undefined);
-      child.stdin.end(JSON.stringify({ event: 'user', message: { content: req.prompt } }) + '\n');
+      child.stdin.end(JSON.stringify({ event: 'user', message: { content: commandNotice(req, this.allowCommands) + req.prompt } }) + '\n');
     });
   }
 }
